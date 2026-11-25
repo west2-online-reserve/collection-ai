@@ -32,3 +32,15 @@ private/
 # 作业2：离线检查脚本与访问受限排查报告保留本地，不提交。
 /作业2_知乎话题/check_csv.py
 /作业2_知乎话题/知乎详情访问受限排查报告-*.md
+
+# 作业3: 忽略整个raw目录
+/作业3_开源之夏/raw/
+
+# 作业3: data目录下的文件默认忽略，放行ospp_projects.csv 和 ospp_failures.csv
+/作业3_开源之夏/data/*
+!/作业3_开源之夏/data/ospp_projects.csv
+!/作业3_开源之夏/data/ospp_failures.csv
+
+# 作业3：离线检查脚本保留本地，不提交。
+/作业3_开源之夏/check_csv.py
+/作业3_开源之夏/spot_check.py
