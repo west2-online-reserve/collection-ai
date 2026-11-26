@@ -44,3 +44,7 @@ private/
 # 作业3：离线检查脚本保留本地，不提交。
 /作业3_开源之夏/check_csv.py
 /作业3_开源之夏/spot_check.py
+/作业3_开源之夏/check_pdf.py
+
+# 作业3：pdf目录下的文件默认忽略
+/作业3_开源之夏/pdf/
