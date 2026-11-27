@@ -4,9 +4,6 @@
 /学习进度.md
 /练习/
 
-# Previous AI implementation, collected data, and verification evidence.
-/教务通知/
-
 # Submit result CSVs; keep recovery state and other generated data local.
 /作业1_教务通知/data/*
 !/作业1_教务通知/data/notices.csv
@@ -48,3 +45,8 @@ private/
 
 # 作业3：pdf目录下的文件默认忽略
 /作业3_开源之夏/pdf/
+
+# 作业4
+/作业4_天气数据/data/*
+!/作业4_天气数据/data/weather_hourly_2024.csv
+!/作业4_天气数据/data/weather_daily_2024.csv
