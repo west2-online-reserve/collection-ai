@@ -26,7 +26,7 @@
 #### （5）空值、变量、常量
 
 - 空值：None（不是 0，也不是空字符串）
-- 变量：动态类型，直接赋值即可，无需声明类型
+- 变量：动态类型，直接赋值即可，无需声明类型（区别C）
 - 常量约定：变量名全部大写（语法上仍可修改，只是编程规范）
 
 ### 1.2 字符串和编码
@@ -228,15 +228,15 @@ def add_end(L=None):
 - 作用：传入任意带参数名的键值对
 - 可对已有字典解包传入：`**extra`
 
-注意：函数内的 kw 是原字典的拷贝，修改 kw 不会影响外面的字典
+注意：函数内的 kw 是原字典的拷贝，修改 kw 不会影响外面的字典（传值）
 
 ```python
-def person(name, age, **kw):
-    print('name:', name, 'age:', age, 'other:', kw)
+>>> def person(name, age, **kw):
+...     print('name:', name, 'age:', age, 'other:', kw)
+...
 >>> extra = {'city': 'Beijing', 'job': 'Engineer'}
 
 >>> person('Jack', 24, city=extra['city'], job=extra['job'])
-
 name: Jack age: 24 other: {'city': 'Beijing', 'job': 'Engineer'}
 ```
 
@@ -246,7 +246,6 @@ name: Jack age: 24 other: {'city': 'Beijing', 'job': 'Engineer'}
 >>> extra = {'city': 'Beijing', 'job': 'Engineer'}
 
 >>> person('Jack', 24, **extra)
-
 name: Jack age: 24 other: {'city': 'Beijing', 'job': 'Engineer'}
 ```
 
@@ -267,9 +266,7 @@ def person(name, age, *, city, job):
 
 - 底层实现：函数调用依靠调用栈（stack），每调用一层增加一个栈帧，返回时销毁栈帧，栈满就溢出报错。
 - 尾递归：return 直接返回函数自身调用，return 后不能有表达式。事实上尾递归和循环的效果是一样的，所以，把循环看成是一种特殊的尾递归函数也是可以的。
-- 理想效果：尾递归优化后只占用 1 个栈帧，避免栈溢出。
-
-重要：Python 解释器本身没有做尾递归优化，写了尾递归照样会栈溢出。
+- 理想效果：尾递归优化后只占用 1 个栈帧，避免栈溢出。但是Python 解释器本身没有做尾递归优化，写了尾递归照样会栈溢出。
 
 ## 3. 高级特性
 
@@ -344,9 +341,11 @@ for x in range(1, 11):
 [m + n for m in 'ABC' for n in 'XYZ']
 
 ['AX', 'AY', 'AZ', 'BX', 'BY', 'BZ', 'CX', 'CY', 'CZ']
+```
 
 列表生成式也可以使用两个变量来生成list：
 
+```python
 >>> d = {'x': 'A', 'y': 'B', 'z': 'C' }
 
 >>> [k + '=' + v for k, v in d.items()]
@@ -407,9 +406,11 @@ print(next(f))
 print(next(f))
 
 print(next(f))
+```
 
 或者
 
+```python
 for n in fib(6):
 
     print(n)
@@ -466,10 +467,9 @@ isinstance(iter('abc'), Iterator)
 
 函数式编程：抽象程度很高的编程范式。
 
-- 纯函数：无变量，输入确定则输出一定确定，**无副作用**
-- 有副作用：允许变量，函数内部状态可变，相同输入可能得到不同输出
+- 纯函数：无变量，输入确定则输出一定确定，**无副作用**（副作用指允许变量，函数内部状态可变，相同输入可能得到不同输出）
 - 特点：函数可以作为参数传入、也可以作为返回值
-- Python：仅部分支持函数式编程，允许变量，**不是纯函数式语言**
+- Python仅部分支持函数式编程，允许变量，**不是纯函数式语言**
 
 ### 4.1 高阶函数
 
@@ -478,8 +478,9 @@ isinstance(iter('abc'), Iterator)
 原理：变量可以指向函数，函数名本身就是指向函数的变量。
 
 ```python
-f = abs
-f(-10)   # 等价 abs(-10)
+>>> f = abs
+>>> f(-10)
+10
 ```
 
 最简高阶函数模板：
@@ -489,7 +490,7 @@ def add(x, y, f):
     return f(x) + f(y)
 ```
 
-#### （1）map/reduce
+#### （1）map
 
 map(函数, Iterable)
 
@@ -497,17 +498,18 @@ map(函数, Iterable)
 - 返回 Iterator（惰性序列），一般用 list() 转列表查看结果
 
 ```python
-def f(x):
-    return x * x
-r = map(f, [1,2,3,4,5,6,7,8,9])
-list(r)
-# [1, 4, 9, 16, 25, 36, 49, 64, 81]
+>>> def f(x):
+...     return x * x
+...
+>>> r = map(f, [1, 2, 3, 4, 5, 6, 7, 8, 9])
+>>> list(r)
+[1, 4, 9, 16, 25, 36, 49, 64, 81]
 
-list(map(str, [1,2,3,4,5,6,7,8,9]))
-# ['1', '2', '3', '4', '5', '6', '7', '8', '9']
+>>> list(map(str, [1, 2, 3, 4, 5, 6, 7, 8, 9]))
+['1', '2', '3', '4', '5', '6', '7', '8', '9']
 ```
 
-**reduce()**
+#### （2）reduce()
 
 需要导入：from functools import reduce
 
@@ -517,10 +519,12 @@ reduce(二元函数, 序列)
 - 累积计算：reduce(f, [x1,x2,x3,x4]) = f(f(f(x1,x2),x3),x4)
 
 ```python
-from functools import reduce
-def add(x,y):
-    return x+y
-reduce(add, [1,3,5,7,9])   # 25
+>>> from functools import reduce
+>>> def add(x, y):
+...     return x + y
+...
+>>> reduce(add, [1, 3, 5, 7, 9])
+25
 ```
 
 字符串转数字示例：
@@ -538,7 +542,7 @@ def str2int(s):
     return reduce(lambda x,y: x*10+y, map(char2num, s))
 ```
 
-#### （2）filter
+#### （3）filter
 
 filter(判断函数, 序列)
 
@@ -548,16 +552,18 @@ filter(判断函数, 序列)
 
 ```python
 # 保留奇数
-def is_odd(n):
-    return n % 2 == 1
-list(filter(is_odd, [1,2,4,5,6,9,10,15]))
-# [1, 5, 9, 15]
+>>> def is_odd(n):
+...     return n % 2 == 1
+...
+>>> list(filter(is_odd, [1, 2, 4, 5, 6, 9, 10, 15]))
+[1, 5, 9, 15]
 
 # 去掉空字符串
-def not_empty(s):
-    return s and s.strip()
-list(filter(not_empty, ['A','','B',None,'C','  ']))
-# ['A', 'B', 'C']
+>>> def not_empty(s):
+...     return s and s.strip()
+...
+>>> list(filter(not_empty, ['A', '', 'B', None, 'C', '  ']))
+['A', 'B', 'C']
 ```
 
 埃氏筛法求素数（生成器 + filter）
@@ -588,7 +594,7 @@ for n in primes():
         break
 ```
 
-#### （3）sorted
+#### （4）sorted
 
 sorted(序列, key=函数, reverse=False)
 
@@ -596,11 +602,11 @@ sorted(序列, key=函数, reverse=False)
 - reverse=True 开启降序
 
 ```python
-sorted([36,5,-12,9,-21], key=abs)
-# [5, 9, -12, -21, 36]
+>>> sorted([36, 5, -12, 9, -21], key=abs)
+[5, 9, -12, -21, 36]
 
-sorted(['bob','about','Zoo','Credit'], key=str.lower)
-# ['about', 'bob', 'Credit', 'Zoo']
+>>> sorted(['bob', 'about', 'Zoo', 'Credit'], key=str.lower)
+['about', 'bob', 'Credit', 'Zoo']
 ```
 
 ### 4.2 返回函数
@@ -616,8 +622,9 @@ def lazy_sum(*args):
         return ax
     return sum
 
-f = lazy_sum(1,3,5,7,9)
-f()   # 调用时才计算，返回25
+>>> f = lazy_sum(1, 3, 5, 7, 9)
+>>> f()
+25
 ```
 
 闭包：内部函数引用外部函数的局部变量/参数，外部函数返回内部函数，变量被绑定保存。
@@ -635,7 +642,11 @@ def count():
             return i*i
         fs.append(f)
     return fs
+```
 
+注：fs存的是f(i)，等循环跑完才调用函数。
+
+```python
 # 正确写法：用参数绑定当前循环值
 def count():
     def f(j):
@@ -669,11 +680,12 @@ f = inc()
 - 无函数名，避免命名冲突；本身是函数对象，可以赋值、作为返回值
 
 ```python
-list(map(lambda x: x*x, [1,2,3,4,5,6,7,8,9]))
+>>> list(map(lambda x: x * x, [1, 2, 3, 4, 5, 6, 7, 8, 9]))
+[1, 4, 9, 16, 25, 36, 49, 64, 81]
 
-# 赋值给变量
-f = lambda x: x*x
-f(5) # 25
+>>> f = lambda x: x * x
+>>> f(5)
+25
 
 # 作为返回值
 def build(x, y):
@@ -689,7 +701,8 @@ def build(x, y):
 函数对象自带 `__name__` 属性，可以获取函数名称：
 
 ```python
-now.__name__
+>>> now.__name__
+'now'
 ```
 
 #### （1）两层装饰器（不带参数）
@@ -711,6 +724,8 @@ def log(func):
 def now():
     print('2024-6-1')
 ```
+
+注：被装饰的函数是now()。
 
 - wrapper(`*args`, `**kw`)：适配任意参数的原函数
 - 执行顺序：先跑wrapper内新增代码，再调用原始函数
@@ -747,8 +762,10 @@ functools.partial：固定原函数的一部分参数，生成一个新函数
 作用：简化频繁传固定参数的场景
 
 ```python
-int('12345', base=8)
-int('12345', base=16)
+>>> int('12345', base=8)
+5349
+>>> int('12345', base=16)
+74565
 ```
 
 手动封装版本：
@@ -761,9 +778,10 @@ def int2(x, base=2):
 用 partial 创建偏函数：
 
 ```python
-import functools
-int2 = functools.partial(int, base=2)
-int2('1000000')
+>>> import functools
+>>> int2 = functools.partial(int, base=2)
+>>> int2('1000000')
+64
 ```
 
 - int2 = functools.partial(int, base=2)：固定关键字参数 base=2
@@ -772,9 +790,9 @@ int2('1000000')
 固定位置参数 `*args`：
 
 ```python
-max2 = functools.partial(max, 10)
-max2(5,6,7)
-# 等价 max(10,5,6,7) → 结果10
+>>> max2 = functools.partial(max, 10)
+>>> max2(5, 6, 7)
+10
 ```
 
 partial 接收三类参数：函数对象、`*args`（固定位置参数）、`**kw`（固定关键字参数）
@@ -809,18 +827,13 @@ mycompany
 └─ xyz.py
 ```
 
-abc.py 的模块名：mycompany.abc；xyz.py：mycompany.xyz
+abc.py 的模块名：mycompany.abc；
 
 支持多级包：mycompany.web.www
 
 #### （2）模块示例 hello.py
 
 ```python
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-' a test module '
-__author__ = 'Michael Liao'
-
 import sys
 def test():
     args = sys.argv
@@ -844,7 +857,7 @@ if __name__=='__main__':
 
 - public：普通名字，外部可以直接导入使用，如 abc、PI
 - `__xxx__`：系统特殊变量，自带特殊功能（`__name__`、`__doc__`、`__author__`），自己尽量不要定义
-- `_xxx` / _`_xxx`：约定为私有（private），**不应该**在模块外部直接调用（不是强制禁止，是编码规范）
+- `_xxx` / _`_xxx`：约定为私有（private），**不应该**在模块外部直接调用（不是强制禁止，是编码规范,但可以借函数调用）
 
 私有函数封装示例：
 
@@ -906,7 +919,7 @@ bart = Student()
 bart.name = 'Bart Simpson' # 动态绑定实例属性
 ```
 
-`__init__` 构造方法：创建实例时自动执行，绑定必须的属性
+`__init__` 构造方法：创建实例时自动执行，绑定必须的属性（相当于C＋＋的构造函数）
 
 第一个参数固定为 self，代表实例本身，不用手动传参
 
@@ -990,7 +1003,7 @@ run_twice(Dog())
 
 开闭原则：对扩展开放（新增子类），对修改封闭（原有调用代码不用改动）
 
-鸭子类型（Python 动态语言）：不强制继承，只要对象拥有对应方法即可使用
+鸭子类型（Python 动态语言）：不强制继承，只要对象拥有对应方法即可使用，以下Timer（）不是animal的子类，但也可以run_twice()
 
 ```python
 class Timer(object):
@@ -1003,8 +1016,10 @@ class Timer(object):
 type()：判断精确类型，不识别继承关系
 
 ```python
-type(123) == int
-type(abs)
+>>> type(123) == int
+True
+>>> type(abs)
+<class 'builtin_function_or_method'>
 ```
 
 isinstance()：判断是否属于该类型或其子类，支持多类型判断
@@ -1017,7 +1032,8 @@ isinstance([1,2,3], (list, tuple))
 dir()：列出对象全部属性、方法
 
 ```python
-dir('ABC')
+>>> dir('ABC')
+# 返回包含 '__add__'、'__class__' 等大量属性和方法
 ```
 
 len(obj) 本质调用 obj.`__len__`()，自定义类实现 `__len__` 即可支持 len()
@@ -1025,9 +1041,9 @@ len(obj) 本质调用 obj.`__len__`()，自定义类实现 `__len__` 即可支�
 hasattr / getattr / setattr：动态操作对象属性
 
 ```python
-hasattr(obj, 'x')
-getattr(obj, 'y', 404)
-setattr(obj, 'y', 19)
+hasattr(obj, 'x')  # 判断是否有 x 属性
+getattr(obj, 'y', 404)  # 读取属性 y，不存在返回 404
+setattr(obj, 'y', 19)  # 新增或修改 y，赋值为 19
 ```
 
 ### 6.5 实例属性和类属性
@@ -1069,10 +1085,10 @@ print(s.name)       # Student，重新显示类属性
 class Student(object):
     __slots__ = ('name', 'age') # 只允许 name、age
 
-s = Student()
-s.name = 'Michael'
-s.age = 25
-s.score = 99 # ❌ AttributeError，score 不在 slots 里
+>>> s = Student()
+>>> s.name = 'Michael'
+>>> s.age = 25
+>>> s.score = 99  # ❌ AttributeError，score 不在 slots 里
 ```
 
 注意：`__slots__` 只对当前类生效，子类默认不受限制
@@ -1095,7 +1111,6 @@ p.set_age = MethodType(set_age, p) # 仅给单个实例绑定方法
 
 def set_score(self, sc):
     self.score = sc
-
 Person.set_score = set_score # 给类绑定，全部实例可用
 ```
 
@@ -1137,7 +1152,7 @@ class Student(object):
 
 调用：s.score = 80、print(s.score)
 
-只写 @property、不写 @xxx.setter → 只读属性
+只写 @property、不写 @xxx.setter → 只读属性，二者一个是定义读，一个是定义写
 
 坑：方法名不要和实例变量同名，会无限递归 RecursionError
 
@@ -1162,20 +1177,13 @@ MixIn 命名习惯以 MixIn 结尾，一般不单独实例化
 
 一个类可以混入多个 MixIn，避免很深的继承链
 
-Python 库例子：TCPServer + ForkingMixIn = 多进程 TCP 服务
-
-```python
-class MyTCPServer(TCPServer, ForkingMixIn):
-    pass
-```
-
 ### 7.4 定制类（魔法方法 `__xxx__`）
 
 #### （1）`__str__` / `__repr__`
 
 `__str__`：print(对象) 调用，给用户看
 
-`__repr__`：直接敲变量显示，给调试用
+`__repr__`：直接敲变量s显示，给调试用
 
 ```python
 class Student(object):
@@ -1260,7 +1268,8 @@ class Chain(object):
         return self._path
     __repr__ = __str__
 
-Chain().status.user.timeline.list # /status/user/timeline/list
+>>> Chain().status.user.timeline.list
+'/status/user/timeline/list'
 ```
 
 #### （5）`__call__`
@@ -1274,8 +1283,9 @@ class Student(object):
     def __call__(self):
         print(f'My name is {self.name}')
 
-s = Student('Michael')
-s()
+>>> s = Student('Michael')
+>>> s()
+My name is Michael
 ```
 
 callable(x) 判断对象是否可调用（函数、带 `__call__` 实例返回 True）
@@ -1342,8 +1352,9 @@ class MyList(list, metaclass=ListMetaclass):
 re.match(r'正则', s)：从字符串开头匹配，成功返回 Match 对象，失败 None
 
 ```python
-import re
-re.match(r'^\d{3}\-\d{3,8}$', '010-12345')
+>>> import re
+>>> re.match(r'^\d{3}\-\d{3,8}$', '010-12345')
+<re.Match object; span=(0, 9), match='010-12345'>
 ```
 
 判断写法：
@@ -1356,8 +1367,11 @@ if re.match(r'xxx', test):
 ### 8.3 re.split 分割字符串
 
 ```python
-re.split(r'\s+', 'a b   c') # 多个空格分割
-re.split(r'[\s\,;]+', 'a,b;; c  d')
+# 多个空格分割，后面是被分割的字符串
+>>> re.split(r'\s+', 'a b   c')
+['a', 'b', 'c']
+>>> re.split(r'[\s\,;]+', 'a,b;; c  d')
+['a', 'b', 'c', 'd']
 ```
 
 ### 8.4 分组 ()
@@ -1365,9 +1379,9 @@ re.split(r'[\s\,;]+', 'a,b;; c  d')
 () 捕获分组，group(0) 整个匹配串，group(1) 第一组，groups() 返回全部分组元组
 
 ```python
-m = re.match(r'^(\d{3})-(\d{3,8})$', '010-12345')
-m.groups()
-# ('010', '12345')
+>>> m = re.match(r'^(\d{3})-(\d{3,8})$', '010-12345')
+>>> m.groups()
+('010', '12345')
 ```
 
 时间例子：
@@ -1388,11 +1402,10 @@ m.groups()
 默认贪婪：尽可能多匹配；加 ? 变成非贪婪（尽可能少）
 
 ```python
-re.match(r'^(\d+)(0*)$', '102300').groups()
-# 贪婪：('102300', '')
-
-re.match(r'^(\d+?)(0*)$', '102300').groups()
-# 非贪婪：('1023', '00')
+>>> re.match(r'^(\d+)(0*)$', '102300').groups()
+('102300', '')
+>>> re.match(r'^(\d+?)(0*)$', '102300').groups()
+('1023', '00')
 ```
 
 ### 8.6 预编译 re.compile
@@ -1400,8 +1413,9 @@ re.match(r'^(\d+?)(0*)$', '102300').groups()
 同一个正则反复大量使用，提前编译提升效率
 
 ```python
-re_telephone = re.compile(r'^(\d{3})-(\d{3,8})$')
-re_telephone.match('010-12345').groups()
+>>> re_telephone = re.compile(r'^(\d{3})-(\d{3,8})$')
+>>> re_telephone.match('010-12345').groups()
+('010', '12345')
 ```
 
 ## 9. 类型注解（Type Hints）
@@ -1410,9 +1424,7 @@ re_telephone.match('010-12345').groups()
 
 类型注解（Type Hints）：在代码中标注变量、函数参数、返回值的数据类型说明标签。
 
-- 提高可读性：一眼看懂代码意图
-- 便于静态检查：运行前用工具发现潜在类型错误
-- 增强 IDE 支持：更准确的自动补全和提示
+- 提高可读性（一眼看懂代码意图）；便于静态检查（运行前用工具发现潜在类型错误）
 
 ⚠️ 注意：注解只是标签，不是强制约束；Python 解释器运行时不校验，传错类型代码照样执行。
 
@@ -1541,17 +1553,3 @@ Found 2 errors in 1 file (checked 1 source file)
 IDE 集成（VSCode / PyCharm）：错误高亮、智能提示、自动补全。
 
 mypy 只做静态检查，不修改代码、不影响 Python 正常执行。
-
-### 9.6 最佳实践与易错点
-
-#### （1）最佳实践
-
-- 渐进式采用：新代码优先加注解，旧代码逐步补充，不必一次全加
-- 保持一致性：项目内统一注解风格，团队协商详细程度
-- 优先给函数接口、公共方法加注解；第三方库可安装对应的类型存根包（如 types-xxx），或临时用 Any 绕过
-
-#### （2）易错考点
-
-- 类型注解只做提示，运行时不会校验，传错类型照样运行
-- Optional[T] = Union[T, None]；-> None 表示函数没有返回值
-- Python 3.9+ 优先用原生泛型 list[int]，替代旧的 List[int]
