@@ -3,7 +3,9 @@
 > 作业 4 · Vibe Coding  
 > 一份由 AI 编写、人类审查的 TODO LIST：FastAPI + Vue 3 + SQLite，支持标签、分页、关键字搜索与**逻辑删除**。
 
-![Vibe Todo 桌面端首页](docs/screenshots/home.png)
+> 界面截图：[桌面端](docs/screenshots/home.png) · [手机端](docs/screenshots/mobile.png) · [编辑弹窗](docs/screenshots/mobile-edit.png)
+>
+> 如果图片没有加载，请直接打开上面的文件链接查看。
 
 ---
 
@@ -44,7 +46,6 @@
 | README | 本文件 |
 | API 测试脚本 | [backend/tests/test_api.py](backend/tests/test_api.py)，实测 **60/60** 断言通过 |
 | 完整对话记录 | [docs/AI_CONVERSATION.md](docs/AI_CONVERSATION.md) |
-| AI 形式、幻觉与可维护性反思 | [简版 Word（推荐提交）](docs/AI使用与可维护性反思_简版.docx) · [详细版](docs/AI使用与可维护性反思.docx) |
 | 只影响当前文件夹 | `backend/.venv`、`backend/data/todo.db`、`backend/tests/.runtime` 全部在项目内 |
 
 ---
@@ -84,9 +85,6 @@ vibe-todo/
 │  ├─ API.md              # 详细接口文档
 │  ├─ TEST_REPORT.md      # 测试记录
 │  ├─ AI_CONVERSATION.md  # AI 协作完整记录
-│  ├─ AI使用与可维护性反思_简版.docx  # 简版 Word（推荐）
-│  ├─ AI使用与可维护性反思.docx       # 详细版 Word
-│  ├─ AI_USE_REFLECTION.md             # 详细版 Markdown 源文
 │  └─ screenshots/
 ├─ .gitignore
 ├─ LICENSE
@@ -202,9 +200,13 @@ cd backend
 - 加载骨架、空状态、错误重试、操作 Toast；
 - 桌面双栏、平板单栏、手机端自适应。
 
-![手机端首页](docs/screenshots/mobile.png)
+截图文件：
 
-![手机端编辑弹窗](docs/screenshots/mobile-edit.png)
+- [手机端首页](docs/screenshots/mobile.png)
+- [手机端编辑弹窗](docs/screenshots/mobile-edit.png)
+- [删除确认弹窗](docs/screenshots/mobile-confirm.png)
+
+> 如果 GitHub 没有加载图片，请直接打开文件链接查看。
 
 ---
 
@@ -367,9 +369,6 @@ python run.py
 - [接口文档 docs/API.md](docs/API.md)
 - [测试报告 docs/TEST_REPORT.md](docs/TEST_REPORT.md)
 - [AI 协作对话记录 docs/AI_CONVERSATION.md](docs/AI_CONVERSATION.md)
-- [AI 使用与可维护性反思（简版，推荐提交）](docs/AI使用与可维护性反思_简版.docx)
-- [AI 使用与可维护性反思（详细版）](docs/AI使用与可维护性反思.docx)
-- [详细版 Markdown 源文](docs/AI_USE_REFLECTION.md)
 - [Swagger UI](http://127.0.0.1:8000/docs)（服务启动后）
 - [ReDoc](http://127.0.0.1:8000/redoc)（服务启动后）
 
