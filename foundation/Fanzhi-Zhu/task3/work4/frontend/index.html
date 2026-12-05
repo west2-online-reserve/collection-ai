@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3efe6" />
+    <meta
+      name="description"
+      content="Vibe Todo：用 FastAPI + Vue 3 做一份安静、可靠的待办清单。"
+    />
+    <title>Vibe Todo · 待办作战室</title>
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <div id="app" v-cloak>
+      <div class="paper-noise" aria-hidden="true"></div>
+      <div class="ambient-glow ambient-glow--one" aria-hidden="true"></div>
+      <div class="ambient-glow ambient-glow--two" aria-hidden="true"></div>
+
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Vibe Todo 首页">
+          <span class="brand-mark">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M7 8.5 15.8 25 25 8.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="24.5" cy="24.5" r="2.8" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>VIBE TODO</strong>
+            <small>待办作战室</small>
+          </span>
+        </a>
+
+        <div class="topbar-right">
+          <span class="local-pill"><i></i> LOCAL ONLY</span>
+          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">
+            API 文档
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </header>
+
+      <main class="page">
+        <section class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow"><span></span> A QUIET PLACE FOR LOUD IDEAS</p>
+            <h1>把今天，<br /><em>一件件</em>拿下<span class="title-dot">。</span></h1>
+            <p class="hero-lead">
+              不追赶，只推进。把脑子里打转的事写下来，
+              <br class="desktop-break" />然后一次只面对一件。
+            </p>
+            <div class="hero-tags">
+              <span>FastAPI</span><i></i>
+              <span>Vue 3</span><i></i>
+              <span>RESTful</span><i></i>
+              <span>逻辑删除</span>
+            </div>
+          </div>
+
+          <aside class="stats-card" aria-label="事项统计">
+            <div class="stats-top">
+              <span class="micro-label">LIVE OVERVIEW</span>
+              <span class="live-pill"><i></i> LIVE</span>
+            </div>
+            <div class="stats-primary">
+              <div class="stats-main">
+                <span class="stats-caption">还在路上</span>
+                <p class="stats-number">{{ stats.active }}<small>件待办</small></p>
+              </div>
+              <div class="progress-ring" :style="{ '--rate': stats.completion_rate }" role="img" :aria-label="'完成率 ' + stats.completion_rate + '%'">
+                <div class="progress-inner">
+                  <strong>{{ stats.completion_rate }}<small>%</small></strong>
+                  <span>完成率</span>
+                </div>
+              </div>
+            </div>
+            <div class="stats-secondary">
+              <div><span>全部</span><b>{{ stats.total }}</b></div>
+              <div><span>已完成</span><b>{{ stats.completed }}</b></div>
+              <div><span>标签</span><b>{{ tags.length }}</b></div>
+            </div>
+            <div class="stats-decoration" aria-hidden="true"></div>
+          </aside>
+        </section>
+
+        <section class="workspace">
+          <aside class="sidebar">
+            <todo-composer
+              :create-todo="createTodo"
+              :suggestions="tagNames"
+              @created="onComposerCreated"
+            ></todo-composer>
+
+            <blockquote class="quote-card">
+              <span class="quote-mark" aria-hidden="true">“</span>
+              <p>不急着做完所有事，<br />先做完眼前这一件。</p>
+              <cite>— 今天的作战原则</cite>
+            </blockquote>
+
+            <bulk-panel
+              :stats="stats"
+              :busy="bulkBusy"
+              @complete-all="completeAll"
+              @restore-all="restoreAll"
+              @delete-scope="requestBulkDelete"
+            ></bulk-panel>
+          </aside>
+
+          <section class="board" aria-labelledby="board-title">
+            <div class="board-heading">
+              <div>
+                <p class="micro-label">THE LIST</p>
+                <h2 id="board-title">{{ boardTitle }}</h2>
+              </div>
+              <div class="board-date">
+                <span>{{ todayLabel }}</span>
+                <small>按创建时间 · 新 → 旧</small>
+              </div>
+            </div>
+
+            <filter-bar
+              v-model:status="filters.status"
+              v-model:keyword="filters.keyword"
+              v-model:tag="filters.tag"
+              :tags="tags"
+              :stats="stats"
+              @clear="clearFilters"
+            ></filter-bar>
+
+            <div v-if="error && items.length" class="error-banner" role="alert">
+              <div>
+                <strong>刷新时出了点问题</strong>
+                <span>{{ error }}</span>
+              </div>
+              <button type="button" @click="retry">重新加载</button>
+            </div>
+
+            <div v-if="loading && !items.length" class="list-stage">
+              <loading-skeleton></loading-skeleton>
+            </div>
+
+            <div v-else-if="error && !items.length" class="list-stage">
+              <div class="error-state">
+                <div class="error-orb" aria-hidden="true">!</div>
+                <h3>暂时连不上清单</h3>
+                <p>{{ error }}</p>
+                <button type="button" class="btn btn-primary" @click="retry">重新连接</button>
+                <small>请确认 FastAPI 已在 8000 端口启动。</small>
+              </div>
+            </div>
+
+            <div v-else class="list-stage">
+              <transition-group v-if="items.length" name="list" tag="div" class="todo-list">
+                <todo-item
+                  v-for="todo in items"
+                  :key="todo.id"
+                  :todo="todo"
+                  :busy="!!busyIds[todo.id]"
+                  @toggle="toggleTodo"
+                  @edit="openEdit"
+                  @remove="requestDelete"
+                  @tag="selectTag"
+                ></todo-item>
+              </transition-group>
+
+              <empty-state
+                v-else
+                :status="filters.status"
+                :keyword="filters.keyword"
+                :tag="filters.tag"
+                @clear="clearFilters"
+              ></empty-state>
+
+              <pagination-bar :pagination="pagination" @change="changePage"></pagination-bar>
+            </div>
+
+            <p v-if="items.length" class="board-footnote">
+              <span class="footnote-dot"></span>
+              这里只显示未被逻辑删除的事项。删除后仍保留在数据库中。
+            </p>
+          </section>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <div>
+          <span class="footer-brand">VIBE TODO</span>
+          <span>作业 4 · Vibe Coding</span>
+        </div>
+        <p>AI 写代码，人类做判断。</p>
+        <div class="footer-links">
+          <a href="/docs" target="_blank" rel="noreferrer">Swagger</a>
+          <a href="/redoc" target="_blank" rel="noreferrer">ReDoc</a>
+          <a href="/api/v1/health" target="_blank" rel="noreferrer">Health</a>
+        </div>
+      </footer>
+
+      <todo-edit-modal
+        :open="editOpen"
+        :todo="editingTodo"
+        :busy="editSaving"
+        :suggestions="tagNames"
+        @close="closeEdit"
+        @save="saveEdit"
+      ></todo-edit-modal>
+
+      <confirm-dialog
+        :open="confirm.open"
+        :title="confirm.title"
+        :message="confirm.message"
+        :confirm-text="confirm.confirmText"
+        :busy="confirm.busy"
+        :danger="confirm.danger"
+        @close="closeConfirm"
+        @confirm="runConfirm"
+      ></confirm-dialog>
+
+      <toast-stack :toasts="toasts" @dismiss="dismissToast"></toast-stack>
+    </div>
+
+    <noscript>
+      <div style="padding: 2rem; font-family: sans-serif">
+        这个页面需要启用 JavaScript 才能使用。
+      </div>
+    </noscript>
+
+    <script src="/assets/vue.global.prod.js"></script>
+    <script src="/assets/utils.js"></script>
+    <script src="/assets/api.js"></script>
+    <script src="/assets/components.js"></script>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>
