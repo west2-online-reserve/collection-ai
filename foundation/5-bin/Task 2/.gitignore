@@ -50,3 +50,6 @@ private/
 /作业4_天气数据/data/*
 !/作业4_天气数据/data/weather_hourly_2024.csv
 !/作业4_天气数据/data/weather_daily_2024.csv
+
+# 数据分析1
+.ipynb_checkpoints/
