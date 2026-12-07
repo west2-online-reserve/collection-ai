@@ -1,0 +1,22 @@
+# Local Python environment
+backend/.venv/
+backend/.pip-cache/
+**/__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local database / test runtime
+backend/data/*
+!backend/data/.gitkeep
+backend/tests/.runtime/
+
+# Local browser / package caches used during development
+.tmp/
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
