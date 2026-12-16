@@ -1,0 +1,23 @@
+{
+  "name": "shiguang-todo-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "拾光清单 · 把今天想做的事，一件件拾起。Vue 3 + Vite 单页待办应用",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-vue-next": "^1.0.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^7.3.8"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
