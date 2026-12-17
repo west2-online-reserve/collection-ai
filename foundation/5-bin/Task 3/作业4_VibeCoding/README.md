@@ -1,40 +1,33 @@
 # 作业 4：Vibe Coding — TODO List
 
-用 DeepSeek Harness（Agent）根据一条提示词完成 FastAPI + Vue 3 的 TODO List，再独立复验并回答题目中的思考问题。
+只用提示词指挥 AI，完成一个 FastAPI + Vue 3 的 TODO List：增删改查、分页、逻辑删除、README、API 测试脚本。一共做了两次，两次都只发了一条提示词，分别交给 DeepSeek Harness 和 Claude Code。每次完成后都独立复验，最后在思考文档里回答题目提出的 6 个问题。
 
-| 文件 | 内容 |
+## 目录
+
+| 路径 | 内容 |
 | --- | --- |
-| [todo-app/](todo-app/) | AI 生成的完整项目：后端、前端、接口文档、测试脚本；部署方法见 [todo-app/README.md](todo-app/README.md) |
-| [AI对话记录.md](AI对话记录.md) | 与 AI 的完整对话（由 DeepSeek Harness 本地会话文件转换） |
-| [思考文档.md](思考文档.md) | 6 个思考问题的回答，以及与 Memo Codex 5.5 的对比 |
+| [思考文档.md](思考文档.md) | 6 个思考问题的回答；末尾补充了 Memo Codex 5.5、DeepSeek 版、Claude 版的三方对比 |
 | [需求验收清单.md](需求验收清单.md) | 自己写的验收标准 |
-| [images/](images/) | 前端走查截图（桌面端、手机宽度） |
+| [01-DeepSeek版/](01-DeepSeek版/README.md) | 第一次：DeepSeek Harness 完成的项目、完整对话记录和走查截图 |
+| [02-Claude版/](02-Claude版/README.md) | 第二次：Claude Code 完成的项目、完整对话记录和截图 |
 
-用 Claude 重做的版本见 [../作业4_Claude/](../作业4_Claude/README.md)。
+每个版本的目录结构相同：
 
-## 快速运行
-
-在 `todo-app/` 目录下执行：
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements.txt
-cd frontend && npm ci && npm run build && cd ..
-.venv/bin/python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```text
+0X-…版/
+├── README.md          # 过程、快速运行、复验结果
+├── AI对话记录.md       # 由本地会话文件转换的完整对话
+├── images/            # 前端截图
+└── todo-app/          # AI 生成的完整项目（部署方法见其中的 README）
 ```
 
-打开 <http://127.0.0.1:8000/> 访问前端，打开 <http://127.0.0.1:8000/docs> 查看接口文档。在另一个终端运行接口测试：
+## 两次结果概览
 
-```bash
-.venv/bin/python scripts/api_test.py
-```
-
-## 复验结果
-
-- 接口测试：51/51 通过。
-- 逻辑删除：用 `curl` 调用接口、用 `sqlite3` 直接查库，删除后查询和修改都返回 404，批量操作不受影响，数据库记录保留且 `is_deleted = 1`。
-- 分页与参数校验：分页条数和 `total` 正确，非法参数返回 422。
-- 前端：增删改查、筛选、搜索、分页、手机宽度布局均正常。
-- 从零部署：在干净副本中按 README 安装、构建、启动并跑通测试。
-
-详细记录见 [思考文档.md](思考文档.md) 问题 5。
+| 项 | 01 DeepSeek 版 | 02 Claude 版 |
+| --- | --- | --- |
+| AI 与模型 | DeepSeek Harness，`DeepSeek-V4.1-Flash 1214` | Claude Code，`claude-opus-5-5` |
+| 用时 | 约 1 小时（开启团队模式，分出 5 个子代理） | 约 12 分钟 |
+| 代码规模（不含依赖） | 约 1.65 万行 | 约 2400 行 |
+| 自带测试 | `scripts/api_test.py` 51 项通过 | `tests/api_test.py` 13 组通过 |
+| 独立复验 | 逻辑删除、分页、参数校验、前端走查、从零部署均通过 | 逻辑删除、分页、参数校验、前端抽查、从零部署均通过 |
+| 主要问题 | 出现过“声称已验证、实际没有做”的情况；自行读取了需求验收清单 | 参数校验的报错直接显示 Pydantic 英文原文 |

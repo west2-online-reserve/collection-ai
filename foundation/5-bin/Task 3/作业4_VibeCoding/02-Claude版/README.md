@@ -1,6 +1,6 @@
 # 作业 4（Claude 版）：一条提示词完成 TODO List
 
-这是作业 4 的第二次尝试，执行 AI 换成了 Claude。采用许愿式：只发一条提示词，内容是题目原文加三条硬约束，其余全部交给 AI 自己设计。第一次用 DeepSeek Harness 完成的版本见 [../作业4_VibeCoding/](../作业4_VibeCoding/)，两次的对比写在 [思考文档](../作业4_VibeCoding/思考文档.md#补充用-claude-重做一次) 末尾。
+这是作业 4 的第二次尝试，执行 AI 换成了 Claude。采用许愿式：只发一条提示词，内容是题目原文加三条硬约束，其余全部交给 AI 自己设计。第一次用 DeepSeek Harness 完成的版本见 [01-DeepSeek版](../01-DeepSeek版/README.md)，两次的对比写在 [思考文档](../思考文档.md#补充用-claude-重做一次) 末尾。
 
 | 文件 | 内容 |
 | --- | --- |
