@@ -10,7 +10,7 @@ def first_login(url):
         page.goto(url)
         input('请手动登录，完成后在此程序按回车:')
 
-        context.storage_state(path='知乎cookie.json')
+        context.storage_state(path='zhihu_cookie.json')
         print('登录状态已保存')
 
         browser.close()

@@ -1,7 +1,7 @@
 import csv
 
 
-csv_file = '知乎数据.csv'
+csv_file = 'zhihu_data.csv'
 fieldnames = [
     "问题名",
     "问题具体内容",
@@ -28,4 +28,4 @@ def save_csv(data):
         writer.writeheader()
         writer.writerows(rows)
 
-    print(f'数据保存完成，共 {len(rows)} 条（已按“问题名 + 回答”去重）')
+    print(f'数据保存完成，共 {len(rows)} 条')

@@ -7,23 +7,25 @@ import os
 
 
 crawled_urls = set()
-csv_file = '爬取福大数据.csv'
+csv_file = 'fzu_data.csv'
 if os.path.exists(csv_file):
     with open(csv_file, 'r', encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            crawled_urls.add(row['详细链接'])
+            crawled_urls.add(row['content_url'])
 
 if not os.path.exists(csv_file):
     with open(csv_file, 'w', newline='', encoding="utf-8-sig") as f:
         writer = csv.writer(f)
         writer.writerow([
-            '通知人',
-            '标题',
-            '发布时间',
-            '详细链接',
-            '正文',
-            '附件信息'
+            'department',
+            'title',
+            'date',
+            'content_url',
+            'content',
+            'Appendix_name',
+            'Appendix_download',
+            'Appendix_url'
         ])
 
 headers = {
@@ -75,19 +77,15 @@ for page in range(216,180,-1):
             Appendix_dl = requests.get(ajax_url, headers=headers,params=params).json()['wbshowtimes']
             Appendix_dl_list.append(Appendix_dl)
 
-        if Appendix_href:
-            Appendix_info_list = []
-            for name,dl,attachment_url in zip(Appendix_title,Appendix_dl_list,Appendix_url_list):
-                info = (
-                    f'附件名:{name}'
-                    f'附件下载次数:{dl}'
-                    f'附件链接:{attachment_url}'
-                )
-                Appendix_info_list.append(info)
 
-            Appendix_info = '\n'.join(Appendix_info_list)
+        if Appendix_href:
+            Appendix_name = '\n'.join(Appendix_title)
+            Appendix_download = '\n'.join(map(str, Appendix_dl_list))
+            Appendix_url = '\n'.join(Appendix_url_list)
         else:
-            Appendix_info = ''
+            Appendix_name = ''
+            Appendix_download = ''
+            Appendix_url = ''
 
         with open(csv_file, 'a', newline='', encoding="utf-8-sig") as f:
             writer = csv.writer(f)
@@ -97,7 +95,9 @@ for page in range(216,180,-1):
                 date,
                 content_url,
                 content,
-                Appendix_info
+                Appendix_name,
+                Appendix_download,
+                Appendix_url
             ])
         crawled_urls.add(content_url)
 
