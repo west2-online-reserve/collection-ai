@@ -1,0 +1,13 @@
+{
+  "name": "todo-app-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "拾光清单 todo-app 的真实浏览器端到端验收（playwright-core 驱动本机 Google Chrome，不下载浏览器）",
+  "type": "module",
+  "scripts": {
+    "test": "node ui_test.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.56.0"
+  }
+}

@@ -1,0 +1,86 @@
+### TODO List API 手动调试请求
+### 适用于 VS Code REST Client 插件或 JetBrains HTTP Client。先启动后端（默认 8000 端口）。
+
+@base = http://127.0.0.1:8000/api/v1
+
+### 健康检查
+GET http://127.0.0.1:8000/api/health
+
+### ========== 增 ==========
+
+### 添加一条待办事项
+POST {{base}}/todos
+Content-Type: application/json
+
+{
+  "title": "复习 FastAPI 路由",
+  "description": "看官方文档 Path/Query 参数部分",
+  "tags": ["学习", "紧急"]
+}
+
+### ========== 查 ==========
+
+### 分页查看所有事项
+GET {{base}}/todos?page=1&size=10
+
+### 分页查看所有已完成事项
+GET {{base}}/todos/completed?page=1&size=10
+
+### 分页查看所有待办事项
+GET {{base}}/todos/pending?page=1&size=10
+
+### 关键字查询（匹配标题或描述，可选 status=all|completed|pending）
+GET {{base}}/todos/search?keyword=FastAPI&page=1&size=10
+
+### 通过 id 查询
+GET {{base}}/todos/1
+
+### 查看所有在用标签
+GET {{base}}/tags
+
+### 根据标签筛选（标签名需 URL 编码，%E5%AD%A6%E4%B9%A0 = 学习）
+GET {{base}}/tags/%E5%AD%A6%E4%B9%A0/todos?page=1&size=10
+
+### ========== 改 ==========
+
+### 修改标题 / 描述
+PATCH {{base}}/todos/1
+Content-Type: application/json
+
+{
+  "title": "复习 FastAPI 路由与依赖注入"
+}
+
+### 将一条事项设置为已完成
+PATCH {{base}}/todos/1/mark-completed
+
+### 将一条事项设置为待办
+PATCH {{base}}/todos/1/mark-pending
+
+### 将所有待办设置为已完成
+PATCH {{base}}/todos/mark-all-completed
+
+### 将所有已完成设置为待办
+PATCH {{base}}/todos/mark-all-pending
+
+### 打上 / 修改标签（整体替换，传 [] 清空）
+PUT {{base}}/todos/1/tags
+Content-Type: application/json
+
+{
+  "tags": ["生活", "紧急"]
+}
+
+### ========== 删（逻辑删除） ==========
+
+### 删除一条
+DELETE {{base}}/todos/1
+
+### 删除所有已完成
+DELETE {{base}}/todos/completed
+
+### 删除所有待办
+DELETE {{base}}/todos/pending
+
+### 删除所有事项
+DELETE {{base}}/todos

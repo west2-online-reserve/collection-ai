@@ -1,0 +1,5 @@
+# Jupyter 自动备份
+.ipynb_checkpoints/
+
+# 本地学习记录
+/.learning/

@@ -1,0 +1,35 @@
+# ---- Python / 后端 ----
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 数据库运行数据（启动时自动创建） ----
+backend/data/*.db
+backend/data/*.db-*
+backend/data/*.sqlite
+backend/data/*.sqlite-*
+backend/data/*.log
+
+# ---- 前端 / Node ----
+node_modules/
+frontend/dist/
+frontend/.vite/
+e2e/node_modules/
+e2e/.tmp/
+e2e/test-results/
+e2e/playwright-report/
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ---- 本地临时文件 / 安装缓存 ----
+*.log
+.tmp/
+.cache/

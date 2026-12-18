@@ -1,0 +1,1587 @@
+proId,programCode,programName,difficulty,tag_text,program_desc,output_requirement
+107,26ec80107,基于 Ontogeny 的 HugeGraph 图推理方案,进阶/Advanced,AI|Database|Graph Database|LLM,"1. 背景
+Ontogeny 是 hugegraph-ai 的本体(知识)平台。自然语言查询、图遍历、图算法和 Agent 都需要借助图推理来获得结果。
+但推理若不稳定、不正确、不可验证，整个系统便失去可信度
+2. 已有工作
+hugegraph-llm 已有 Text2Gremlin 与轻量级 GraphRAG, 并提取 SDK 以实现解耦
+hugegraph-python-client 封装了 GQL/Traverser/OLAP 等 Graph API
+Ontogeny 已有本体快照、schema 与 Agent 治理，服务端图推理仅有基础实现
+3. 存在的不足
+图能力分散在各模块，未形成独立内核
+多条路径没有统一的契约、预算与审计
+缺少全链路 trace 与失败降级
+没有可复现的基准评测
+4. 希望改进的点
+解耦：抽出独立包 ontogeny-reasoning，分为四层
+契约：Task/Plan/Result，只出 ID 与边端点
+Provider：多实现可替换，entry points 注册，声明能力
+路由：按类型与代价选择，失败降级
+治理：掩密、预算、审计
+提供 SDK/HTTP/CLI；schema 来自本体快照或 HugeGraph；不依赖 Postgres、DSL 与前端
+统一：实现多类 Provider
+Text2Gremlin：NL→IR→Gremlin，schema 约束、静态校验、一次修复
+遍历：k 跳、最短路、加权最短路、子图、可达
+图算法：PageRank、WCC、SSSP、BFS、CDLP、LCC
+Agent 路径（规划—执行—验证）可选
+全路径共享统一 trace schema，Span 贯穿 NL→IR→执行→结果，可回放、可定位；共享审计基线，包括 Plan 一致性、ID-only/掩密合规、预算对账，并纳入 conformance kit
+可验证：使用以下基准评测
+CypherBench：NL→图查询，关注 EX、PSJS、非法率
+LDBC SNB：多跳正确性与性能，关注一致率、p95、内核开销
+LDBC Graphalytics：图算法，关注通过数、runtime
+HotpotQA/MuSiQue：Agent 多跳问答，可选
+5. 最终目标
+交付灵活可 plugin、可追溯的图推理内核，参考业内 + 导师沟通 benchmark 基线进行可复现评测，并报告与基线的对比结果","1. 交付可独立使用的 ontogeny-reasoning 包，完成统一的数据结构、可替换的 Provider、任务路由和治理能力，并提供一致性测试工具
+2. 实现 Text2Gremlin、遍历、图算法 Provider，结合 Agent 实现图推理方案
+3. 全路径统一 trace 与审计，失败可定位、可回放
+4. 提交可复现的评测脚本和报告，记录数据集、环境、对照方案及 EX、非法率、一致率、p95 等适用指标；项目初期与导师约定各指标的验收阈值，并报告对比结果（在常见实际场景中验证效果）；更新和完善项目文档，说明安装配置、使用方法及典型示例"
+111,267600111,为 Box64 的 RISC-V DynaRec 与解释器实现 AVX-512 支持,进阶/Advanced,Compiler|RISC-V|Emulation,"（1）相关背景
+Box64 是一个开源的用户态 x86-64 模拟器，可通过解释执行、动态二进制翻译（DynaRec）及原生库封装，在 RISC-V64 等非 x86-64 Linux 平台上运行 x86-64 应用。部分科学计算与 AI 软件会根据 CPU 特性选择 AVX-512 计算内核，因此，完善 AVX-512 支持有助于提升这些应用在 RISC-V 平台上的兼容性与执行效率。本项目面向支持 RVV 1.0、向量寄存器长度 VLEN ≥ 512 的 RISC-V64 平台。
+（2）已有工作
+Box64 已具备解释器、RISC-V 动态重编译后端及 SSE/AVX/AVX2 相关实现，可复用现有的指令处理、寄存器缓存、状态同步和解释执行回退机制。项目还提供 BOX64_DYNAREC_TEST 等测试基础，可用于比较动态重编译与解释执行的结果。
+（3）存在的不足
+面向 AVX-512，仍需补齐 EVEX 解码、ZMM 向量寄存器与 k 掩码寄存器状态、指令语义实现，以及相应的 RVV 翻译。同时，CPU 特性报告、扩展状态保存恢复和信号上下文处理需要保持一致，并建立覆盖掩码、舍入、异常及内存访问等边界条件的验证体系。
+（4）希望改进的点
+扩展共享解码与架构状态，实现可移植的 C 语言参考解释器，并在 RV64 DynaRec 中将目标指令映射到 RVV 1.0。重点处理合并/清零掩码、广播、压缩位移、浮点舍入、寄存器缓存与溢出、调用和信号边界的状态同步。完善特性开关及 CPUID、XCR0、XSAVE/XRSTOR 等相关接口的一致性，配套指令级、差分和回归测试。
+（5）最终项目目标
+以 AVX512F 的主要常用指令族，以及 AVX512BW、AVX512DQ、AVX512VL 为必选范围，支持相关的 128/256/512 位形式，并提交明确的指令覆盖清单。通过 x86-64 NumPy + OpenBLAS 的 DGEMM/SGEMM 验证实际 AVX-512 路径执行、数值正确性和性能表现，形成可复现的测试报告、设计文档及分阶段上游 PR。仅在某项扩展的必要语义完整实现并通过验证后，才通过 CPUID 对外报告该扩展；尚未进行 DynaRec 优化但已实现解释语义的指令可回退执行。","1. 解码、架构状态与参考解释器
+实现共享 EVEX 解码及 32 个 512 位 ZMM 寄存器、8 个 k 掩码寄存器的状态管理，保持与 XMM/YMM 状态的兼容；完成必选范围的 C 语言参考解释器，正确处理掩码、广播、压缩位移、上位清零、SAE 和嵌入式舍入等适用语义，提供逐指令覆盖清单。
+2. RV64 DynaRec 与系统接口
+实现必选范围的 RVV 翻译，包括适用的算术、比较、转换、重排、压缩/展开和 gather/scatter 指令；完成寄存器缓存、溢出、掩码及状态同步。确保 CPUID、XCR0、XGETBV/XSETBV 的架构行为、XSAVE/XRSTOR 和信号上下文处理一致，并提供功能开关及正确的解释执行回退。
+3. 自动化测试与回归验证
+参考并按需扩展 x86_64-inst-test，建立指令定向测试、独立 x86 参考差分测试及边界用例；将 BOX64_DYNAREC_TEST 的比较范围扩展到 ZMM/k 状态，并接入 CTest。测试应覆盖必选扩展及掩码、广播、舍入、浮点异常、内存访问、状态保存恢复和信号处理；已有 AVX/AVX2、XSAVE、MXCSR 等相关回归测试须保持通过。
+4. 真实负载与性能报告
+在目标实机运行 x86-64 NumPy + OpenBLAS DGEMM/SGEMM，提供实际选择并执行 AVX-512 内核的证据，验证数值正确性，并与 AVX2 路径及解释器进行比较，展示可测量的性能提升。报告须包含硬件与软件版本、构建和运行命令、矩阵规模、内核选择日志、正确性结果及性能数据；结合生成指令、vsetvli 或寄存器溢出等指标分析性能来源，不预设固定 GFLOPS 或加速倍率。
+5. 设计与使用文档
+提交架构设计、寄存器与掩码映射、状态同步方案、指令覆盖矩阵、构建运行方法、功能开关、测试复现步骤和已知限制，并完成代码讲解与项目总结。
+6. 分阶段代码贡献
+向 Box64 仓库提交结构清晰、附带测试与英文说明的阶段性 PR，记录评审意见及处理情况。可选扩展作为额外成果单独说明，不替代必选范围的实现与验证。"
+50,269840050,Asterinas 可靠 OverlayFS 支持,进阶,x86,Asterinas 是一个使用 Rust 编写、兼容 Linux ABI 的通用操作系统内核。其内核采用 Framekernel 架构：安全内核功能位于 `kernel/`，其中禁止使用 `unsafe` Rust；底层不安全能力集中在 OSTD 中。OverlayFS 是 Linux 容器栈中常用的联合文件系统。它将一个或多个只读 lower layer 与可写 upper layer 合并为统一视图，并通过 copy-up、whiteout 和 opaque directory 等机制呈现文件的创建、修改与删除。可靠的 OverlayFS 对容器镜像分层和容器可写层具有重要意义。Asterinas 已有 OverlayFS 原型，支持基本挂载、多 lower layer、目录合并、copy-up、whiteout、opaque directory 和部分扩展属性操作；仓库也已具备 xfstests 运行框架。但现有 OverlayFS 仍存在 `rename` 未实现、并发操作可能竞态、whiteout 与 workdir 行为尚未完全对齐 Linux、同步与异常路径不完整、回归测试覆盖不足等问题，尚不能作为可靠的容器可写层使用。本项目要求参赛者以 Linux 用户可见语义为基准，完善 Asterinas OverlayFS 的核心功能和可靠性，并建立可重复运行的 OverlayFS xfstests 测试配置。最终成果还需完成一次容器场景兼容性验收；该项不要求参赛者开发或维护容器运行时。,"1. 内核实现：可合入 Asterinas 的 OverlayFS 功能与可靠性改进，必选范围内不得遗留已知 panic、死锁或数据错误。
+2. 测试基础设施：OverlayFS 专用 xfstests 配置、用例列表、运行脚本和必要的测试镜像生成逻辑。
+3. 容器兼容性验证：在社区协助下，使用成果内核通过 Kata 或 CoCo 常规模式的 OverlayFS 基本文件操作验收，并保留可核验日志。
+4. 技术文档：说明实现设计、锁与状态不变量、与 Linux 的语义差异、未支持特性、测试方法和已知限制。
+5. 社区交付：代码遵循 Asterinas 贡献规范，通过与改动相关的格式化、编译、lint 和测试检查，并以便于评审的增量 Pull Request 提交。
+6. 验收以可复现结果为准。仅提供演示视频、一次性运行结果，或仅增加测试而未解决核心 OverlayFS 缺陷，均不视为完成项目。"
+8,261450008,面向复杂问答的结构感知 GraphRAG 引擎,进阶,AI|Graph Database|LLM|GraphQL|Vector Database|Deep Learning|Natural Language Processing (NLP)|Non-relational Database|Data Science|Machine Learning,随着大语言模型在知识问答、智能搜索和企业知识助手等场景中的广泛应用，检索增强生成（Retrieval-Augmented Generation，RAG）已成为降低模型幻觉、引入外部知识和提供来源引用的重要技术。现有 RAG 系统通常依赖向量相似度或关键词匹配召回文本片段，适合处理局部语义匹配问题，但在面对跨实体、多跳关系和证据分散的复杂问题时，容易遗漏关键中间实体，或者召回大量语义相似但无法共同支撑答案的文本。GraphRAG 将实体、关系和原始文档组织成图结构，并通过图上的关联关系补充传统文本检索。GeaFlow 已具备图数据建模、图存储、图查询和图计算能力，geaflow-ai 模块也已包含图实体、Embedding 索引、子图搜索和语义化等基础能力，为实现结构感知的 GraphRAG 检索提供了良好基础。但目前仍缺少面向复杂问答的统一数据映射、受预算约束的多路召回、图扩展、证据组织、路径追踪及标准化评测能力。本项目拟在 GeaFlow 上设计并实现一个可解释、可配置、可复现的结构感知 GraphRAG 检索引擎。项目首先建立原始文档、文本块、实体、图节点和图边之间的统一映射，使检索结果能够回溯至原始证据；随后实现向量检索、BM25 检索和实体锚点识别，并以锚点为起点进行受预算约束的 1～2 Hop 图扩展；对多路召回产生的文本和子图候选进行合并去重、预算控制和可插拔重排序，最终输出包含证据正文、图路径、来源引用和分阶段得分的结构化结果。引擎需要支持 Vector-only、Graph-only 和 Hybrid 三种检索模式。其中 Vector-only 作为传统 RAG 基线，Graph-only 用于验证图结构本身的检索能力，Hybrid 模式综合文本相关性与图结构信息。所有模式应尽可能复用统一的数据模型、预算配置和结果协议，保证实验结果可比较。项目还将建立固定版本的 Benchmark，至少接入 HotpotQA 和 2WikiMultiHopQA 两个公开多跳问答数据集，完成数据导入、索引构建、检索、证据组织、回答和评测的端到端流程。评测需要比较 Vector-only、等预算 Vector Overfetch、Graph-only 和 Hybrid GraphRAG，并报告 Evidence Recall@K、答案 EM/F1、路径命中率、检索延迟和上下文 Token 成本。对于图检索产生的每个命中，系统应能够输出完整的 query -> seed -> edge/path -> evidence -> source 追踪链路。项目最终形成一套面向复杂问答的 GraphRAG 检索能力，为 GeaFlow 在知识问答、智能搜索和大模型知识增强等场景中的应用提供可复用的基础组件。,"1.  建立文档、文本块、实体和图节点统一模型。
+2. 实现两个固定数据集的可复现导入流程。
+3. 实现向量检索与 BM25 文本检索能力。
+4. 实现实体锚点和受限 1～2 Hop 图扩展。
+5. 支持 Vector、Graph 和 Hybrid 三种模式。
+6. 实现候选合并、去重和检索预算控制。
+7. 提供可插拔的候选证据 Rerank 接口。
+8. 输出 Evidence、图路径和原始来源引用。
+9. 提供稳定、可配置的 Java 检索 API。
+10. 建立多跳问答固定 Benchmark。
+11. 对比 Vector、Overfetch 和 GraphRAG。
+12. 报告召回、答案、路径、延迟和 Token 指标。
+13. 提供关键模块的单元测试和集成测试。
+14. 提供英文文档、示例程序和实验报告。
+15. 可选提供 GraphRAG 检索 MCP 工具。"
+104,2659a0104,为 Lookout 实现 RISC-V 上游提交监测与版本收录分析,进阶/Advanced,Git|Linux|RISC-V|LLVM|QEMU|CI|pytest,openRuyi 是面向 RISC-V 的滚动更新 Linux 发行版，持续跟进上游软件的架构支持、缺陷修复和性能优化。随着基础软件、语言运行时、开发工具及应用软件不断演进，维护者需要从分散的上游变化中发现与 RISC-V 相关的提交，并确认这些变化是否已经进入当前采用的软件版本。Lookout 已具备软件包版本、构建状态和维护证据的跟踪能力，但仍缺少面向架构相关提交的持续发现与版本收录分析。本项目拟为 Lookout 增加上游提交 monitor，通过可配置的关键词、正则表达式和变更路径监测 RISC-V 相关变化，将软件包及其当前源码版本与上游仓库、分支或发布标签关联，并结合提交可达性、补丁等价性和回移关联分析收录情况，保留判定依据、撤销线索及无法确认的原因。结果将集成到 Lookout 的软件包页面和 API，帮助维护者查看已收录、尚未发现收录证据及需要人工确认的变化，并结合现有版本信息比较候选升级版本的收录差异，为版本演进、升级评估和下游差异维护提供参考。项目最终交付可扩展、可增量运行且结果可追溯的监测能力，降低人工检索上游提交和核对版本状态的成本。,"1. 实现支持关键词与路径规则的上游提交 monitor
+2. 建立当前源码版本到 Git 身份映射
+3. 实现提交收录与基本回移证据分析
+4. 展示命中证据、撤销线索及无法判定原因
+5. 完成代表性上游的接入与验证
+6. 完成页面筛选与 API 集成
+7. 提交增量采集与故障恢复测试
+8. 提交可复现样本及部署开发文档"
+23,260240023,为 Excelize 添加获取形状支持,进阶/Advanced,Power BI,目前 Excelize 开源电子表格文档基础库已经支持添加 187 种 Excel 原生形状（Shape），本课题的目标是在此基础上，添加 GetShapes 函数实现对读取形状的支持，可根据给定的工作表名称和单元格坐标获取执行形状列表，形状列表包含形状名称和图形属性信息。,"1. 使 Excelize 开源基础库支持通过 GetShapes 函数获取形状列表
+2. 在 shape.go 源代码文件中进行实现
+3. 具有完备的文档和单元测试，在 shape_test.go 源代码文件中编写测试，增量行测试覆盖度达到 100%
+4. 高质量的代码实现，具有良好的性能表现"
+89,262d70089,异构计算仿真系统（支持 OpenRuyi 与 CXL Type-2 GPU）,进阶/Advanced,Linux|QEMU|Chip Design/Verification,"## 相关背景
+CPU 与 GPU 内存相互独立，数据交换需经 PCIe，频繁共享时开销较大。CXL 基于 PCIe，提供 CXL.io、CXL.cache 和 CXL.mem。
+CXL Type-2 GPU 同时支持 CXL.cache 与 CXL.mem，既能一致性缓存主机内存，也能将本地显存暴露给主机直接访问。这样可减少数据拷贝与同步，实现 CPU/GPU 内存共享。
+## 已有工作
+cosim-gpu 已有基于 QEMU、vfio-user 和 gem5 MI300X 的 GPU 协同仿真环境。
+现有环境使用 x86-64 Ubuntu Guest 作为主机环境，可以运行部分 ROCm/HIP 用例。
+openRuyi 已在 RISC-V 平台完成 ROCm 全栈移植适配。
+公开测试使用 ROCm 7.1.1 和 AMD Radeon RX 7900 XTX，并已加入对 RDNA4 系列 GPU 的支持。
+QEMU 已有 CXL Bridge、Root Port、固定内存窗口和 Type-3 设备等支持。
+QEMU 社区也在补充 RISC-V virt 机器的 CXL 支持。
+Linux 已有 CXL 驱动基础设施，可以发现和管理 CXL 设备。
+gem5 已有 GPU 缓存、内存系统和 MI300X GPU 模型。
+相关模拟器项目也提供了 CXL.cache 和 Type-2 加速器的建模参考。
+## 存在的不足
+cosim-gpu 尚未模块化整理，未在 RV64 openRuyi 上进行实验。
+gem5 MI300X GPU 暂无 CXL 能力。
+缺少用于验证和评测 CXL GPU 数据交互基准测试集。
+## 最终项目目标
+最终目标是交付一套可重复构建、可运行和可测试的 CXL Type-2 GPU 仿真系统。
+结项验收按照“项目产出要求”中的三类成果执行，每项测试都应保存运行日志和结果。","1.基础运行环境
+  1.1 构建 cosim-gpu 运行环境
+  1.2 支持 OpenRuyi 作为主机环境
+  1.3. 基于 1.1 和 1.2 运行 ROCm 示例
+2. CXL Type-2 GPU 仿真
+  2.1. 在 cosim-gpu 中的 GPU 设备加入 CXL 支持（含硬件资源与协议）
+  2.2. 将 2.1 构建的 GPU 设备交付给 1.2 主机环境，成功识别设备，基础功能测试正常
+3. Standard test suite
+  3.1 针对 CXL GPU 设计并构建测试集"
+37,262dc0037,为 Libra 版本管理工具增加 AI Memory 功能,进阶,AI|Git,"Libra（github.com/libra-tools/libra）致力于构建 AI Agent 原生的版本控制与协同追溯系统。在传统的 AI 辅助编程与自动化 Agent 工作流中，Agent 的“上下文/记忆”通常散落于临时 Session 中，难以持久化，更无法与代码仓库的版本演进（Commit / Checkpoint / Revert）进行严格的时间与状态对齐。
+根据项目规划文档 docs/development/tracing/memory.md，Libra Memory 模块定位为具备事件溯源（Event-Sourcing）与版本联动能力的 Agent 记忆层。","1. 完成 docs/development/tracing/memory.md 设计文档，包括 Benchmark 方案；
+2. 根据 docs/development/tracing/memory.md 的文档完成功能和测试；
+3. 完成 Benchmark 的测试，并且发布 Memory Benchmark 文章；"
+78,26d8e0078,基于容器隔离的 Agent Skill 自动化评测平台,进阶/Advanced,AI|Kubernetes|Cloud Native|DevOps,"相关背景：SkillHub 是面向企业的开源 Agent Skill 管理与分发平台，支持 Skill 包发布、版本管理、权限控制和私有化部署。Skill 被 Agent 执行时可能访问文件、运行脚本和调用工具，仅检查 Skill 文件结构无法判断其真实执行效果。因此，需要在 SkillHub 中建设一套可复现、可控的 Skill 评测执行平台。
+已有的工作：SkillHub 已具备 Skill 包管理、版本管理、Namespace、RBAC、审计日志、对象存储以及 Docker/Kubernetes 部署基础，并提供通用的服务端和前端开发框架。这些能力可用于管理评测任务权限、输入文件和结果产物，但评测任务、数据集、执行器和报告链路需要在本项目中实现。
+存在的不足：SkillHub 尚未形成可复用、可控的本地评测执行闭环，缺少统一的评测任务模型、评测集规范、Runner 和任务级隔离环境。Skill 执行过程中的网络、文件、进程和资源边界尚未明确，评测集自动生成、用户数据集导入、任务超时、异常退出、临时资源清理、执行日志、Agent 轨迹和服务重启后的任务收敛机制也需要建设。
+希望改进的点：在 SkillHub 中实现评测任务、数据集和报告模型，并定义统一 Runner 协议，支持任务创建、状态查询、取消、日志读取和报告读取。评测集来源字段定义为 `USER_PROVIDED` 和 `MODEL_GENERATED`，界面分别展示为 `custom` 和 `auto`。`custom` 接收用户提供的测试集和校验规则；`auto` 在数据准备阶段调用一个真实模型生成相同 Schema 的测试集，校验通过后冻结快照。系统还需接入一种真实 Agent 运行时，在 Docker 隔离环境中加载并执行 Skill，再由规则评测器判定结果并生成报告。
+最终实现的目标：SkillHub 能够完成 Skill 评测任务的创建、排队、隔离执行、状态查询、结果存储和最小化报告展示。实际演示使用一个真实模型和一种真实 Agent 运行时完成端到端评测；自动化测试使用录制的模型响应，不依赖真实密钥，但必须经过同一任务、Runner 和报告流程。`custom` 和 `auto` 两种评测集来源均为必做能力。","1. 评测执行与安全保障
+  1.1. 支持 custom 导入及 auto 生成评测集
+  1.2. 接入真实 Agent 运行时并执行 Skill
+  1.3. 通过容器限制网络、文件、进程和资源访问
+  1.4. 采集执行日志，生成逐例结果和综合评分
+2. 任务管理与项目交付
+  2.1. 支持任务创建、查询、取消和状态恢复
+  2.2. 清理异常任务并避免重复生成报告
+  2.3. 完成最小化页面、一键测试及部署文档"
+10,266eb0010,LoongSuite Pilot 支持 RISC-V 架构,进阶/Advanced,AI|AIOps|CI|LLMOps|RISC-V,"（1）背景介绍
+随着 RISC-V 生态在服务器、开发板与国产操作系统（如 openEuler RISC-V）上的快速落地，越来越多研发团队会在 riscv64 环境中使用 AI Coding Agent（Cursor、Claude Code、Codex、Qoder 等）进行日常开发。LoongSuite Pilot 是一个运行在开发者本机的多 Agent 轻量遥测采集平台：可自动发现本机 Agent、部署 Hook/插件、将活动数据归一化为统一 GenAI 事件 Schema，并输出到 JSONL / SLS / HTTP / OTLP Trace。若 Pilot 无法在 RISC-V 上稳定运行，相关团队将缺少统一的本机采集与可观测能力。
+（2）现有工作
+当前 Pilot 已具备较完整的采集与运维能力：
+- 支持多种主流 AI Coding Agent 的发现、部署与采集；
+- 提供安装器、服务管理、版本更新与本地 Dashboard；
+- 核心实现以 TypeScript/Node.js 为主，配套 Bash 安装与发布脚本；
+- 依赖中包含原生模块（如 `sqlite3`、`zstd-napi`），用于本地会话/Token 数据读取与压缩等能力；
+- 已在常见 x86_64 / aarch64（含 macOS arm64）环境完成日常验证与发布。
+（3）现有不足
+- 发布物、安装检测与文档默认面向 x86_64 / aarch64，缺少面向 riscv64 的明确支持声明与验证矩阵；
+- 原生依赖在 riscv64 上可能缺少预编译包，需源码编译或替代方案，当前缺少系统化适配与排障指引；
+- CI/发布流程尚未覆盖 RISC-V 构建、冒烟测试与制品分发；
+- 在 RISC-V Linux 上的 Agent 发现路径、服务拉起、健康检查与升级回滚尚未形成可复现验收标准。
+（4）希望改进的部分
+本议题希望完成 Pilot 面向 RISC-V 的端到端适配，重点包括：
+1. **运行时与原生依赖适配**：确保 Node.js 18+ 环境下核心采集链路可在 riscv64 启动；解决 `sqlite3` / `zstd-napi` 等原生模块的构建、加载与降级策略。
+2. **安装与运维链路适配**：扩展 `installer` / 打包脚本的架构识别（`uname -m` / `process.arch`），支持 riscv64 安装、状态查看、重启与回滚。
+3. **验证与持续集成**：补充 RISC-V 环境构建与冒烟测试（至少覆盖安装、服务启动、基础采集/输出），沉淀可复现文档。
+4. **文档与发布说明**：在安装指南与发布说明中明确 RISC-V 支持范围、已知限制与排障方法。
+（5）最终项目实现的愿景
+学生结项后，LoongSuite Pilot 应能在典型 RISC-V Linux（riscv64）环境中完成「一键安装 → 发现/部署采集能力 → 归一化输出 → 服务运维」闭环；相关改动合入主仓，并留下可持续维护的 CI/文档资产，使后续版本可把 RISC-V 作为一等公民架构持续支持。","1. 完成 LoongSuite Pilot 在 Linux riscv64 上的安装与启动适配：安装器可正确识别架构，服务可拉起，`loongsuite-pilot status/info` 等基础运维命令可用。
+2. 解决或明确规避关键原生依赖（至少覆盖 `sqlite3`、`zstd-napi`）在 riscv64 上的构建/加载问题，给出可复现步骤与失败降级策略，并保证核心采集主路径可用。
+3. 提交可复现的 RISC-V 冒烟验证（安装 → 启动 → 至少一条采集/输出链路）与文档更新（中英文安装/限制/排障），相关代码以 PR 形式合入主仓库。
+4. 补充构建/冒烟脚本或 CI 说明，使后续版本可持续验证 riscv64 支持，而不是一次性手工移植。"
+71,262d70071,优化 QEMU RISC-V User-mode 性能以加速 openRuyi 打包与构建,进阶/Advanced,Linux|QEMU|RISC-V|x86,"（1）相关背景
+openRuyi 的部分打包、rootfs 构建和跨架构软件执行场景需要在 x86-64 Linux 主机上运行 RISC-V 64 位用户态程序。QEMU Linux user-mode 可以直接在宿主系统上执行其他架构的用户态 ELF，并配合 binfmt_misc 等机制透明运行目标架构程序。
+在此类场景中，qemu-riscv64 的执行性能会直接影响软件包安装、scriptlet 执行、rootfs 生成以及其他跨架构构建流程的整体耗时。
+（2）已有工作
+QEMU 已具有成熟的 RISC-V Linux user-mode 支持，可以在 x86-64 Linux 主机上运行 riscv64 用户态程序。openRuyi 可以稳定使用RISC-V Linux user运行riscv64 用户态程序。目前相关功能已经能够满足基本的兼容性和构建需求，具备进一步进行性能分析和优化的基础。
+（3）存在的不足
+在真实 openRuyi 打包和构建场景中，大量 RISC-V 用户态程序需要通过 QEMU 动态翻译执行，QEMU user-mode 带来的指令翻译、运行时状态维护等额外开销会延长整体构建时间。
+QEMU 本身需要同时兼顾大量 guest architecture、host architecture 和使用场景，因此针对 riscv64 guest -> x86-64 host 这一具体组合仍存在进一步优化空间。
+（4）希望改进的点
+本项目针对 riscv64 guest -> x86-64 Linux host 场景，对 QEMU Linux user-mode 进行性能分析和优化。
+学生需要首先建立可复现的性能基线，通过 profiling 定位主要性能瓶颈，并在保证功能正确性的前提下设计和实现相应优化。
+本项目不限定具体优化方法，也不要求优化方案一开始就泛化到所有 QEMU target 和 host backend。
+（5）最终项目目标
+最终目标是实际缩短 openRuyi 打包和构建过程中由 QEMU RISC-V user-mode 执行产生的时间开销。
+项目开始后将固定 QEMU baseline、测试环境和核心 openRuyi 验收 workload。在相同 x86-64 主机、软件环境和测试配置下，每个测试至少重复运行 5 次，以 wall-clock time 的中位数作为主要性能指标。
+核心 openRuyi 验收场景相对于 baseline 的综合执行时间预计降低 30% 或以上；其他约定测试场景不得出现明显性能回退，并需要通过原有功能及回归测试。
+最终应提交可合并的代码、benchmark/测试脚本以及可复现的性能分析报告。","1. 建立可复现的 qemu-user 性能基线
+2. 完成 riscv64-on-x86-64 性能优化
+3. 核心 openRuyi 场景提速不低于 30%
+4. 其他约定场景性能回退不超过 5%
+5. 通过既有功能与回归测试
+6. 提交补丁、基准脚本和性能报告"
+79,2652a0079,为 Easy-Es 引入一套 AI Harness 自动化PR流水线,进阶,Database,"Easy-Es 是一款基于 Elasticsearch 的国产 ORM 框架，致力于降低开发者使用 ES 的门槛。随着开源社区的发展和 AI 技术的成熟，传统的社区维护模式（依赖核心作者人工处理 Issue、设计功能、编写代码）面临响应速度慢、人力成本高的问题。在 AI 时代，利用大模型（LLM）和自动化工具（Harness）来辅助甚至主导项目的演进，实现“AI 驱动的开源项目自治”，已成为提升社区活力的重要趋势。
+目前 Easy-Es 社区已经积累了一定的用户群体和 Issue 反馈，社区作者目前采用手动方式在 GitHub/Gitee 上收集需求，并在本地进行架构设计与代码提交。同时，业界已有部分项目开始尝试使用 AI 辅助编程（如 GitHub Copilot），但在“全自动化的需求挖掘到 PR 提交”这一完整链路（Harness）上尚处于探索阶段。
+需求响应滞后：依赖作者人工浏览 Issue 和跟踪 ES 官方动态，效率低下，容易遗漏高价值需求。
+维护压力集中：核心作者承担了从需求分析、架构设计到编码测试的全部工作，随着作者精力转移，项目迭代速度可能放缓。
+缺乏自动化流程：目前没有一套系统能够自动抓取互联网信息（GitHub/Gitee Issue、ES 官方 Release），结合现有框架功能进行智能选题，并自动完成设计文档与代码实现。
+本项目旨在为 Easy-Es 引入一套 AI Harness 自动化流水线，具体改进包括：
+智能感知：通过 Skills 自动爬取 GitHub/Gitee 仓库 Issue，并监控 Elasticsearch 官方发展动向。
+自动选题与决策：结合当前框架已实现的功能，AI 自动评估并优先筛选高价值需求；支持触发人（Maintainer）从推荐列表中选择，或由用户自主指定功能选题。
+AI 深度挖掘与演进：对于选定需求，AI 进行深度挖掘，产出进化方向，并依次自动完成架构设计、详细设计。
+质量把关：每个核心阶段（设计、编码、测试）的产出均需经过“自动 Review + 人工审核”双重把关，确保代码质量。
+端到端交付：最终自动完成代码实现、单元测试，并生成 Pull Request，实现从“需求”到“代码合并”的半/全自动化流转。
+构建一个可运行的 Easy-Es AI Harness 系统，实现：
+自动化闭环：打通“信息爬取 -> 需求分析 -> 架构设计 -> 代码生成 -> 自动 PR”的完整链路。
+社区减负：使社区作者能够从繁琐的日常维护中逐渐淡出，转而通过配置和审核 AI 的产出，即可保证项目紧跟技术潮流，快速响应社区用户群体的需求。
+可落地的 Demo：在开源之夏期间，产出一套可落地的自动化流程，至少实现 1-2 个由 AI 自动挖掘并生成的、高质量的功能模块 PR。","1.开发基于 Skills 的爬虫模块，自动抓取 GitHub/Gitee 的 Issue 及 ES 官方动态
+2. 构建 AI 自动选题与进化方向挖掘机制，支持人工审核及用户自主指定功能
+3. 实现架构与详细设计文档的自动化生成，并接入自动 Review 与人工把关流程
+4. 完成从代码实现、单元测试到自动提交 Pull Request 的端到端闭环能力
+5. 输出系统使用说明文档，并基于真实需求演示生成至少 1 个高质量 PR"
+108,26ec80108,Rust 重构 Graph 工具链,进阶/Advanced,Database|Distributed Storage|Graph Database|Programming Language,"使用 Rust 重写 Client-rs、Loader 和 Tools，基本覆盖现有功能，并以性能提升、可维护性和测试质量为核心目标
+提供更原生的客户端和单二进制 CLI，降低部署与使用成本，建设对 LLM 和容器友好的工具链生态
+AI 辅助重构前需明确行为和边界，并建立充分的测试与文档对照，以可验证的正确性为基础
+项目范围
+- client-rs 基本覆盖现有客户端 API，包括连接、认证、Schema、图操作与 Gremlin
+- loader 基本覆盖现有导入格式与功能，处理批量写入、内存上限、重试与恢复
+- tools 覆盖现有主要命令与功能，针对依赖 Groovy 的功能评估并实现转换或适配方案
+PS: 完成本任务后，可继续参与 HugeGraph 主仓库及存储模块的重构","1. 盘点现有功能、测试和文档，建立逐项对照清单及正确性基线，明确 Groovy 功能的转换或适配方案，并与导师约定验收标准
+2. 对照原有功能和测试，补齐自动化测试，覆盖正常、边界、兼容和失败场景，验证重构前后的行为与结果
+3. 交付 Client-rs、Loader、Tools，基本支持现有功能及典型使用场景
+4. 提供可复现的性能对比与提升报告，记录吞吐、延迟、内存和测试环境，参考业内基线并与导师约定验收指标
+5. 保持清晰的模块边界，完善代码和 CI，对照原有文档逐项更新构建、使用与迁移说明，确保功能、测试和文档相互对应
+6. 总结 Java 到 Rust 的重构方法与实践范式，记录迁移、测试和验证经验，形成可复用的文档与示例"
+15,265800015,cgroups-rs 架构重构与 v1.0.0 正式版发布,进阶,Cgroups|Virtualization|Linux,"cgroups-rs 是 Rust 生态中用于操作 Linux Control Groups (cgroups) 的核心库，广泛应用于容器运行时及相关基础设施项目（如 Kata Containers 的 runtime-rs 和 kata-agent）。
+然而，当前版本的 cgroups-rs 在设计与实现上存在以下核心问题：
+模块耦合严重：代码中将底层 cgroupfs 的文件系统操作、systemd D-Bus 交互逻辑以及 OCI Spec 数据结构紧密耦合在一起，缺乏清晰的抽象分层，导致维护成本极高。
+硬编码与特定场景侵入：代码中包含针对特定场景（如 Docker-in-Docker / DinD）的硬编码逻辑，破坏了通用库的洁净性。
+遗留 Bug 与技术债：社区累积了多个未修复的 issue，缺乏现代化 Rust 库的工程质量与鲁棒性。
+为了提升库的通用性、可维护性和稳定性，本项目旨在对 cgroups-rs 进行全面重构，实现 cgroupfs 驱动、systemd 驱动与 OCI spec 解耦，修复已知遗留问题，并最终推动 cgroups-rs 发布 v1.0.0 稳定版本。","1. 架构重构
+  1.1：完成 cgroupfs 与 systemd 驱动的解耦设计，实现统一、清晰的 Cgroup Trait/接口层。
+  1.2：解耦 OCI Spec 与内部核心数据结构，清理 Docker-in-Docker (DinD) 等场景下的硬编码逻辑。
+2. 功能与 Issue 修复（可选）
+  2.1：修复 upstream GitHub 仓库中标记为高优先级的已知 Bug 和技术债（提供单元测试覆盖）。
+3. 单元测试与 CI
+  3.1：补充并完善单元测试与集成测试，核心模块代码测试覆盖率达到 80% 以上。
+  3.2：建立 GitHub Actions CI 工作流（集成 Lint、Format、Test）。
+4. 文档与 API 稳定性
+  4.1：提供完整的 API 英文文档（符合 cargo doc 标准）和使用示例。
+  4.2：协助完成 cgroups-rs v1.0.0 的 Release 发布准备。"
+7,2659a0007,恢复 openRuyi 基础组件的上游测试与构建根适配,基础/Basic,RISC-V,目前 openRuyi 的部分基础软件包保留了空的 %check 或历史测试豁免，其中部分阻塞依赖已在仓内具备，部分测试还需要处理构建根、共享库路径或测试运行环境。当前问题会使软件包构建通过，但缺少对上游行为的实际验证。例如，genimage、lua-json、lmdb、libtomcrypt 的测试未被有效执行，部分历史注释已经过时，且测试失败原因、可复现方式和合理跳过范围没有形成统一记录。因此，本项目计划恢复选定软件包的上游测试，补齐测试依赖或构建根适配，确保测试失败会使 RPM 构建失败，并留下可复现的验证记录。最终目标是在不依赖外网、特权容器或宿主系统服务的前提下，恢复至少三个基础组件的有效上游测试，并完成剩余候选的根因分析和维护建议。,"1. 完成四个候选包的测试基线审计
+2. 恢复 genimage 的上游测试
+3. 恢复 lua-json 的上游测试
+4. 恢复 LMDB 或 LibTomCrypt 的实际测试
+5. 提供另一核心包的根因与复现记录
+6. 提供构建日志和测试跳过说明"
+88,2659a0088,支持 Cargo Workspace 应用包的依赖分析与 spec 初步生成,进阶/Advanced,Linux|DevOps,目前 openRuyi 的 Rust 打包工具主要面向单个 crate，能够完成依赖分析、spec 初步生成以及本地依赖检查，但对于 cloud-hypervisor、yazi 等以 Cargo Workspace 组织源码、最终以完整应用形式发布的 Rust 项目，现有流程尚不能直接生成符合预期的软件包。项目计划在保持现有单 crate 的 pkg、localpkg 和 resolve-check 行为兼容的基础上，增加对 Cargo Workspace 应用项目的支持，使工具能够以 GitHub tag、commit、release 源码包或本地 Workspace 为输入，分析实际需要构建的 package、feature 及其依赖关系，将 Workspace 内部 member 和 path dependency 作为源码内部依赖处理而不生成独立的 rust-* 软件包依赖，并根据实际构建目标分析所需的外部 crate，初步生成对应的 BuildRequires: crate(...)；同时生成可供依赖检查使用的 Cargo 依赖描述，使 resolve-check 能够直接判断当前本地 registry 是否满足应用的 Rust 依赖并明确报告缺失项。最终对于 cloud-hypervisor 一类项目，应生成一个面向完整应用的 cloud-hypervisor.spec，而不是分别为 Workspace 中的各个 member 生成 RPM 软件包，并使用完善后的功能完成最新版本 yazi 在 openRuyi 中的实际打包。,"1. 支持 Cargo Workspace 应用的构建目标与依赖分析
+2. 正确区分 Workspace 内部依赖与外部 crate 依赖
+3. 为外部 crate 初步生成 BuildRequires: crate(...)
+4. 为 resolve-check 生成可检查的 Cargo 依赖描述
+5. 保持现有单 crate 命令行为兼容
+6. 代码提交至 TakoPack dev 分支
+7. 使用完成后的工具打包最新版本 yazi 至 openRuyi"
+13,26c520013,vsag 多核高并发检索性能优化,进阶,AI|Database|Embedded Database,"背景：
+在多 CPU 核服务器上，向量检索的并发 QPS 往往无法随核心数线性增长。图索引遍历、向量访问、距离计算和结果堆维护均对内存带宽与 CPU 缓存敏感；高并发下共享数据访问会引发内存带宽饱和、缓存争用、false sharing 和跨 NUMA 节点访存，限制检索吞吐。
+任务目标：
+在 vsag 现有框架中建立可复现的多核性能基线，定位高并发检索的扩展性瓶颈，并实现至少一种优化方案。在固定硬件、数据集、索引和检索参数下，目标是在中高并发场景相对基线取得不低于 15% 的 QPS 提升；召回率相对基线变化不超过 1%，P99 延迟不恶化超过 10%。
+主要工作：
+1. 阅读并分析 vsag 检索链路，包括图索引遍历、向量访问、距离计算和结果堆维护。
+2. 搭建多核并发基准测试，测量 1、2、4、8、16、32 并发度下的 QPS、P50/P99 延迟、召回率和扩展效率。
+3. 使用 perf、火焰图或等效工具分析热点函数、缓存未命中、内存带宽占用和线程争用。
+4. 设计并实现优化方案，可包括数据分块改善缓存局部性、内存对齐与 padding 消除 false sharing、线程绑定、NUMA 感知的内存分配或查询路由、批处理或调度优化。
+5. 对比优化前后的扩展曲线和性能数据，分析优化收益、适用条件与局限性。
+周期：
+3 个月，包含调研与基线建立、方案设计与实现、性能评测、文档和报告整理。","1. 在 vsag 仓库提交至少 1 个可评审的代码 PR，完成编译、格式检查及相关单元测试；优化不得引入数据竞争、明显内存泄漏或检索正确性回归。
+2. 提供可复现的基准脚本、测试配置和使用说明，覆盖 3～5 个公开或项目已有数据集；测量 1、2、4、8、16、32 并发下的 QPS、P50/P99 延迟、召回率及扩展曲线。
+3. 在固定环境、数据集和参数下，中高并发场景 QPS 较基线提升不少于 15%；召回率变化不超过 1%。未达目标时需提供瓶颈数据与分析。
+4. 提交性能剖析报告，包含 perf/火焰图等热点、缓存或内存带宽证据；提交实验报告、优化设计说明和使用文档。"
+36,263b70036,为 OpenCodeReview 实现 ACP 服务端支持,基础/Basic,AI|Git|Code Review,"OpenCodeReview（简称 OCR，仓库 alibaba/open-code-review）是阿里巴巴开源的 AI 代码评审命令行工具，采用 Go 语言实现、Apache-2.0 协议，已在阿里巴巴内部服务数万开发者并累计发现数百万个代码缺陷。它的核心是「确定性工程 × Agent」混合架构：文件筛选、文件级上下文隔离、规则匹配、评论定位与反思等关键环节由工程逻辑保证正确性，动态决策与上下文检索交由 Agent 完成，因此在同等模型下具备更高的准确率并显著降低 token 消耗。
+Agent Client Protocol（ACP）是一套用于连接「编辑器/客户端」与「AI Agent」的开放协议，其定位类似 LSP：客户端只需接入一次协议，就能调用任意兼容的 Agent，无需为每个 Agent 单独适配。它面向 AI 编程助手场景提供统一的会话交互能力——用户在客户端里向 Agent 发起对话与任务，Agent 实时回传进度、展示工具调用过程、给出带文件与行号定位的结果并支持中途取消。因此，客户端（如 Paseo、Zed、JetBrains 等）实现一次 ACP 即可即插即用地接入各类 Agent，Agent 只要提供 ACP 服务端即可被所有兼容客户端发现和使用，并天然支持「通用编码 Agent 负责写代码、专用 Agent 负责评审」这类多 Agent 协同工作流。
+对 OCR 而言，提供 ACP 支持正好补上了它当前集成方式的短板。OCR 目前面向每个宿主（Claude Code、Codex、Cursor 等）分别维护一套插件或技能，适配成本随宿主数量增长，行为与文档也难以保持一致；而只要实现一个 ACP 服务端，OCR 便能被 Paseo、Zed、JetBrains 等所有兼容客户端直接复用，把「一个宿主一套集成」收敛为「一次实现、处处可用」。更进一步，这一入口让 OCR 能够以标准协议的形式融入多 Agent 协同：由通用编码 Agent 负责编写代码、由 OCR 作为专用评审 Agent 负责把关，分工清晰。与此同时，评审过程还能借助客户端原生 UI 呈现流式进度、结构化的工具调用与可跳转的行级评论，并支持随时取消，交互体验较纯终端输出有明显提升。
+（2）已有的工作
+OCR 目前提供 CLI（ocr review / ocr scan / ocr session / ocr delegate）、VSCode 扩展、CI/CD 集成（GitHub Actions、GitLab CI 等）、多 LLM 供应商适配。
+面向编码 Agent 的集成通过「一个宿主一套插件/技能」的方式完成：Claude Code、Codex、Cursor、OpenCode 等各自维护 plugin / skill。
+社区在 Issue #674 中提出：在使用 Paseo 等工具时，希望通过 ACP 把 OCR 注册为独立 Provider，以便多 Agent 协同工作。维护者已确认价值并在 PR #679 中把「ACP server adapter」写入 H2 2026 路线图，明确方向是「在与核心评审引擎解耦的前提下，把 OCR 暴露为专用评审 Agent」，但该 PR 只是规划占位，尚未包含任何实现。
+（3）存在的不足
+集成方式碎片化：每新增一个宿主 Agent，就要新写一套插件或技能，适配成本随宿主数量线性增长，行为与文档难以保持一致。
+无法被 ACP 客户端消费：Paseo、Zed、JetBrains ACP Agent Registry 等客户端已支持通过 ACP 接入任意 Agent，但 OCR 没有 ACP 服务端，无法被这些客户端发现和调度。
+缺少多 Agent 协同入口：在「通用编码 Agent 负责写代码、专用 Agent 负责评审」的协同场景中，OCR 没有标准协议入口，只能靠人工执行命令或宿主定制脚本。
+实现耦合风险：若直接在核心引擎内部内嵌协议层，会把协议演进（ACP 仍在快速迭代，已有 v1/v2 草案）的不稳定性引入评审主链路。
+（4）希望改进的点
+本项目采用独立进程 + 封装 ocr 二进制的方案，与路线图中「协议集成与核心评审引擎解耦」的要求一致：
+新增一个独立的 ACP Server 可执行程序，作为 OCR 的 ACP 封装服务，基于 JSON-RPC 2.0 与客户端通信，支持 stdio 与 Streamable HTTP 两种传输方式；
+该进程不侵入 internal/ 核心评审逻辑，而是以子进程方式调用 ocr review / ocr scan / ocr session，解析其结构化（JSON）输出；
+完整支持能力协商、session/cancel 中断、错误与超时处理、stdout / stderr 严格分离（避免污染协议通道）；
+通过 available_commands_update 暴露 /review、/scan 等斜杠命令及参数提示，降低使用门槛。
+（5）最终项目实现的目标
+交付一个可用、有测试、有中英文文档的独立 ACP Server：用户在 Paseo 等 ACP 客户端中配置一条命令即可把 OpenCodeReview 作为「专用代码评审 Agent」接入，在对话中用自然语言或斜杠命令发起评审，实时看到进度与行级评审意见，并可随时取消；成果以 Pull Request 形式合入 alibaba/open-code-review 上游仓库，落地 ROADMAP 中的 ACP 条目并关闭 Issue #674。","1. 独立 ACP Server 可执行程序：以 Go 实现、与核心评审引擎解耦的独立进程（如 cmd/ocr-acp），基于 JSON-RPC 2.0 实现 ACP v1 基础方法 initialize、authenticate（无需鉴权时正确声明空 authMethods）、session/new、session/prompt，完成协议版本与 Agent/Client 能力协商，并同时支持 stdio 与 Streamable HTTP 两种传输方式。
+2. ocr 二进制封装层：以子进程方式调用 ocr review / ocr scan / ocr session，解析其 JSON 结构化输出；负责二进制发现（PATH / 显式路径 / 版本校验）、工作目录与参数拼装、进程生命周期与超时管理、stdout 与 stderr 严格分离（stderr 仅用于日志，绝不污染协议通道）。
+3. 取消、权限与错误处理：正确实现 session/cancel（终止 ocr 子进程并以 cancelled stop reason 结束该轮 prompt）；在需要读写工作区文件时按客户端声明的 fs 能力选择 fs/read_text_file / fs/write_text_file 或本地回退；对参数错误、二进制缺失、模型未配置等场景返回符合规范的 JSON-RPC 错误与可读提示。
+4. 斜杠命令与自然语言入口：通过 available_commands_update 通知向客户端暴露 /review（工作区、分支区间 --from/--to、单 commit）、/scan（全库或指定路径）等命令及输入提示；同时支持从自由文本 prompt 中解析评审意图与范围。
+5. 客户端端到端联调：至少在 Paseo 与另一个 ACP 客户端（如 Zed 或 JetBrains ACP Agent Registry）中完成端到端验证，提交可复现的配置示例、联调步骤与截图/录屏记录。
+6. 测试与工程质量：提供单元测试与协议级测试（使用内存管道 / mock ocr 子进程驱动完整 initialize → session/new → session/prompt → session/cancel 流程），遵循仓库表驱动测试风格，go fmt、go vet、make test 与仓库 CI 全部通过，覆盖率不低于仓库既有要求。
+7. 文档与上游合入：补充中英文使用文档（涵盖 OCR 侧的接入说明，以及在 ACP 生态/客户端注册表等处的相应文档），更新 README.md / README.zh-CN.md 与 ROADMAP.md 相应条目，并以符合 CONTRIBUTING.md 规范的 Pull Request 合入 alibaba/open-code-review（签署 CLA、通过 CI 与社区 Code Review），关联并推动关闭 Issue #674。"
+21,26f420021,基于Agent实现自然语言驱动的数据看板生成与发布,基础,AI|LLM,"DB-GPT 已具备自然语言问答、SQL 生成、Python 分析和图表生成能力，但目前生成的分析结果尚未形成统一的 Dashboard 结构，缺少从分析目标理解、指标与维度规划、筛选器设计、组件查询绑定到看板保存、编辑、刷新和发布的完整能力。
+本项目计划设计统一的 Dashboard schema，用于描述看板标题、说明、全局筛选器、指标卡、图表、明细表、页面布局和数据查询绑定关系。在此基础上，系统需要根据用户的自然语言需求识别业务主题、核心指标、分析维度和筛选条件，自动选择适合的图表类型并生成看板组件；为每个组件生成并保存 SQL，使用户能够刷新数据以及查看、调试组件查询；同时提供看板预览、组件增删改、图表类型切换、筛选器配置、布局调整、保存、发布和分享等能力。
+最终应实现从“自然语言描述分析目标”到“生成可持续使用的数据看板”的完整流程，形成 Dashboard schema、自然语言看板规划、组件生成、数据查询绑定、看板编辑与发布等通用能力","1. 基于当前的数据助理设计并实现 Dashboard schema完整的模块代码以及设计方案文档
+2. 完成看板编辑发布及两个演示案例以及对应的文档或者宣传视频demo"
+100,2659a0100,实现源码包上游测试的安装与按需执行,基础/Basic,Linux|RISC-V|Fedora|GNU|Compiler,"目前 openRuyi 中有大量源码包在构建时未启用上游提供的测试用例安装能力，导致无法在已安装系统上直接运行测试来验证功能正确性、缺乏标准化的包级测试手段。
+以 systemd 为例，其 meson_options.txt 提供 install-tests 选项（-Dinstall-tests=true），启用后可将测试二进制及数据安装到 /usr/lib/systemd/tests/。然而当前各包 spec 既未启用这些编译选项、也未将测试文件拆分到 -test 子包，造成无法开展包级测试。
+为此，希望从以下几方面改进：识别所有支持测试安装选项的源码包并产出候选清单；在 spec 中启用测试安装编译选项，新增 -test 子包来拆分测试文件；为每个 -test 子包提供测试运行脚本和测试结果示例；并最终编写统一的打包规范文档，形成可复用的包级测试标准。","1. 全源扫描候选清单（识别支持测试安装选项的源码包）
+2. spec 更新 PR（启用测试安装选项 + 新增 -test 子包）
+3. 每个 -test 子包的测试运行脚本
+4. 每个 -test 子包的测试结果示例
+5. 统一测试入口/运行器
+6. 打包规范文档"
+2,26c280002,Jeandle Code Buffer 的精确分配机制,进阶/Advanced,LLVM|Compiler,"1. 背景
+Jeandle 是基于 LLVM 的 Java JIT 编译器，其编译产出是一份完整的、已发射的目标文件（ELF object），随后在 JVM 侧通过 JeandleCompiledCode::finalize 将其解析并装配进 Code Cache （JVM 中用于管理 JIT 编译代码的内存） 中。
+当前 JeandleCompiledCode::finalize 在分配 Code Buffer （容纳解析完成的 JIT 代码） 时采用经验估算的固定大小分配。而Jeandle 编译产出的代码大小变化范围很大，现有策略带来两个问题：
+内存浪费：对小方法，“宁大勿小”的估算显著高估，浪费 Code Cache 内存。
+编译被扩容拖慢：当实际产出超过预分配额度时，会触发 CodeBuffer::expand。expand 执行的是“按 100% 倍率（最低 4K）重新申请新 Code Buffer → 内容拷贝 → 修正 relocation”的昂贵操作，且会在 finalize 过程中被多次触发，显著拖慢编译速度。
+综上，Jeandle 当前“固定估算分配 + 惰性多轮扩容”的策略与 “已具备精确度量条件” 的现实存在落差，需要一套面向编译产物的精确预分配机制。
+2. 目标
+设计并实现一个在 JeandleCompiledCode::finalize 分配 Code Buffer 时的大小估算机制，将容纳 Jeandle 编译产出代码所需的 Code Buffer 大小精确求出，帮助 Code Buffer 一次性分配到位。具体目标：
+精确度量 Jeandle 编译产物的各个段大小：遍历 ELF 段表，精确累加最终被保留到 Code Buffer 中的各个段的 sh_size 及其对齐 padding。
+根据上一步 Jeandle 编译产物中的各个段大小计算 Code Buffer 所需的容量大小。
+一次性分配：根据计算出的 Code Buffer 大小对其进行一次性精准内存分配。
+正确性与性能验证：
+通过现有测试，保证功能正确性无回退；
+量化收益：统计 finalize 阶段的 CodeBuffer::expand() 触发次数（目标：常规路径降为 0）、Code Buffer 实际占用 vs. 预分配的内存浪费率、以及单方法 finalize 耗时，给出前后对比数据。","1. 设计并实现一个在 JeandleCompiledCode::finalize 分配 Code Buffer 时的大小估算机制，将容纳 Jeandle 编译产出代码所需的 Code Buffer 大小精确求出，帮助 Code Buffer 一次性分配到位。
+  1.1. 精确度量 Jeandle 编译产物的各个段大小：遍历 ELF 段表，精确累加最终被保留到 Code Buffer 中的各个段的 sh_size 及其对齐 padding。
+  1.2. 根据上一步 Jeandle 编译产物中的各个段大小计算 Code Buffer 所需的容量大小。
+  1.3. 一次性分配：根据计算出的 Code Buffer 大小对其进行一次性精准内存分配。
+  1.4. 正确性与性能验证： 通过现有测试，保证功能正确性无回退； 量化收益：统计 finalize 阶段的 CodeBuffer::expand() 触发次数（目标：常规路径降为 0）、Code Buffer 实际占用 vs. 预分配的内存浪费率、以及单方法 finalize 耗时，给出前后对比数据。"
+53,268860053,跨平台 deepin-ports 镜像下载、组装和写入工具,进阶,Linux|RISC-V,"相关背景
+deepin-ports SIG 是 deepin 社区负责将 deepin 操作系统移植与适配到更多硬件架构（如 ARM64、RISC-V、LoongArch 等）和异构设备（如各种 SoC 开发板、SBC 及特定终端设备）的兴趣小组。
+针对不同硬件平台的启动流程，deepin-ports 会提供 ISO、完整磁盘镜像、分区镜像等多种镜像格式。用户在拿到镜像后，往往需要手动进行刷写操作。由于不同设备的启动流程不同，部分设备需要刷入特定的 Bootloader，部分分区镜像需要设置偏移量并创建分区表，而写入镜像时还需要 dd、fastboot 等工具，操作门槛较高且容易误操作。
+已有的工作
+过去两年，deepin-ports SIG 发布了针对多款 RISC-V 和 ARM 开发板的 deepin 23 / deepin 25 系统镜像。deepin-ports SIG 也为各 SoC 或开发板编写并维护了对应的安装指南。
+存在的不足
+镜像下载入口较分散，用户需要分别寻找并下载对应设备的系统镜像和厂商特定的 Bootloader/固件，缺乏统一的下载入口。
+用户的宿主机操作系统及架构各异（各类 Linux 发行版乃至 Windows/macOS，ARM/LoongArch/RISC-V），而现有的安装指南大多默认用户运行 Linux 环境。
+手动创建分区表、对齐扇区、写入 Bootloader 以及设置分区的偏移量等操作对于普通用户过于复杂。
+希望改进的点
+修改已有镜像发布和索引流程，实现统一的资源下载，即从 deepin-ports 仓库动态拉取设备列表，自动匹配并下载硬件所需的 Bootloader 与系统镜像。
+能够自动依据设备配置，处理偏移量填充、分区表生成、镜像拼接，并写入目标存储。
+提供清晰的交互界面，支持自动识别并过滤宿主机硬盘，提供清晰的擦写提示，保障跨平台的体验一致性。
+核心目标
+实现一个桌面工具，提供友好直观的 UI 界面，支持多个架构和平台。
+该工具能够联网获取 deepin-ports 的设备与镜像清单，支持搜索并下载对应的 Bootloader 和系统镜像文件，支持断点续传与完整性校验。
+该工具能够根据设备配置，完成镜像解压、根据配置创建分区表并组合各个分区，最终生成可写入的完整镜像。
+实现跨平台的存储介质（如 SD 卡、U 盘、NVMe 固态硬盘等）写入。
+可选 / 进阶目标
+提供独立的 CLI 版本，便于自动化构建流程或高级用户直接使用。
+集成 fastboot 支持，可通过预定义配置，按顺序执行 fastboot 命令将镜像写入设备。
+探索利用 WebAssembly + WebUSB 的方案，实现使用 Chromium 系列浏览器即可无需单独下载工具完成部分目标。","1. 软件产出：
+  1.1：源码需完全开源，规范提交至 GitHub 指定仓库，具备清晰的结构及规范的提交历史。
+  1.2：跨平台可执行程序。
+  1.3：开发者文档，说明如何为新的设备编写和维护对应的配置文件。
+2. 测试与验收标准：
+  2.1：工具能够成功从 deepin-ports 在线仓库拉取指定设备清单并解析镜像元数据。
+  2.2：工具提供完整的断点续传、文件损坏（校验失败）后的自动重试与纠错功能。
+  2.3：针对至少 2~3 款 deepin-ports 支持的真实开发板，能够自动拉取固件与镜像，成功在本地合成分区并无误写入目标介质。
+  2.4：设备能够正常引导启动并进入 deepin 系统环境。
+  2.5：具备一定的安全机制，代码逻辑清晰，通过代码审查，具备良好的可维护性。"
+58,26a190058,面向 RISC-V 的 llama.cpp RVV 算子优化,进阶,Linux|Perf|RISC-V|AI,"（1）相关背景
+llama.cpp 是当前最流行的开源大语言模型（LLM）推理框架之一，其核心计算引擎 GGML 已支持多种硬件架构的高性能推理。RISC-V Vector Extension（RVV）采用向量长度无关（VLA）的编程模型，为不同 VLEN 的处理器提供了统一的向量化编程接口。llama.cpp/GGML 目前已在 RISC-V 平台上实现了较为全面的 RVV 支持，涵盖量化点积、矩阵乘法、数据类型转换及 SIMD 抽象层等核心模块。随着 RISC-V 生态的快速发展和 VLEN=1024 处理器（如 SpacemiT K3/X100 等）的涌现，llama.cpp 在 RISC-V 平台上的算子覆盖度和性能优化——特别是面向宽向量硬件的适配——仍有较大提升空间。
+（2）已有的工作
+llama.cpp 的 GGML 引擎已针对 RISC-V 平台完成了以下 RVV 优化工作：
+1. 量化点积内核：在 arch/riscv/quants.c 中实现了 25 种量化类型的 RVV 向量化点积，其中 q3_K、q6_K、iq1_s、iq1_m、iq2_s、iq3_xxs、iq4_xs 等 7 种类型拥有 VLEN=1024 专用路径；
+2. Repack GEMV/GEMM：在 arch/riscv/repack.cpp 中实现了 q4_0、q4_K、q2_K、iq4_nl、q8_0 等类型的 16x1 及 8x8 布局 GEMV/GEMM 内核；
+3. tinyBLAS RVV：在 llamafile/sgemm.cpp 中实现了支持 f32×f32、bf16×bf16、f16×f16 的 RVV 矩阵乘法模板（LMUL=4 固定编译配置）；
+4. 数据类型转换：利用 zvfh/zvfhmin/zvfbfmin 扩展实现了 f32↔f16、bf16→f32 的向量化转换；
+5. SIMD 抽象与向量运算：在 simd-mappings.h 和 vec.h/vec.cpp 中将通用 SIMD 接口映射到 RVV intrinsics，相关浮点点积、scale、silu、softmax 等均基于 vsetvl 动态适配 VLEN；
+6. SpacemiT 专用优化：在 spacemit/ 子目录下实现了针对 SpacemiT SoC（VLEN=1024）的 Flash Attention、RMS Norm、Layer Norm、逐元素运算等专用 RVV 内核，以及 IME 加速的矩阵乘法；
+7. CI 支持：已有原生 RISC-V CI（ubuntu-24.04-riscv 运行器）和 SpacemiT 交叉编译 CI。
+（3）存在的不足
+1. 部分关键算子完全缺少 RVV 实现。SSM（Mamba-2）scan 算子（ops.cpp:9732）和 Gated-Delta-Net 算子（ops.cpp:11278）仍使用纯标量路径，无任何向量化加速，存在显著性能瓶颈；
+2. 大量量化点积内核缺少 VLEN=1024 专用路径。25 种量化类型中仅 7 种拥有 VLEN=1024 优化，其余 18 种在 VLEN=1024 硬件上回退到 vl256 或 vl512 路径，仅利用 1/4 至 1/2 的向量寄存器宽度。其中 q4_0、q4_1、q5_0、q5_1、q8_0、q5_K 等基础高频类型甚至无 VLEN 分发逻辑；
+3. tinyBLAS RVV 的 LMUL 策略固定。LMUL=4 在编译期硬编码，在 VLEN=1024 下可能导致 tile 配置偏小、寄存器利用率不理想，缺少运行时 VLEN 感知的 LMUL 选择；
+4. SpacemiT 后端部分功能被禁用。MXFP4 repack 分发、Q4_1 256-column interleave、GATED_DELTA_NET 算子路由均已实现但被注释或禁用，未能充分发挥硬件能力；
+5. 通用 RVV 算子库不完整。Flash Attention、RMS Norm、Layer Norm 等高性能内核仅存在于 SpacemiT 专用路径（绑定 VLEN=1024 检查），缺少面向通用 RISC-V 平台的可复用实现。
+（4）希望改进的点
+本项目基于 K3（VLEN=1024）硬件平台进行开发与验证，从以下五个任务方向中选择至少三个完成：
+1. 扩展关键算子的 RVV 向量化实现。为 SSM（Mamba-2）scan 算子和 Gated-Delta-Net 算子编写高效的 RVV 向量化内核，消除纯标量执行瓶颈；将 SpacemiT 专用的 Flash Attention、RMS Norm、Layer Norm 等高性能内核抽象为不依赖特定硬件检查的通用 RVV 实现，使其他 VLEN=1024 及未来更宽向量处理器可直接受益；
+2. 面向 VLEN=1024 的量化点积内核优化。为仍使用通用 RVV 路径或回退到 vl256 的基础高频量化类型（q4_0、q4_1、q5_0、q5_1、q8_0、q1_0、q5_K、mxfp4 等）编写 VLEN=1024 专用内核，合理选择 LMUL 使数据格式驱动的子块填满完整寄存器，减少每条指令的有效代价；
+3. 完善 SpacemiT 后端算子覆盖。启用被禁用的 MXFP4 repack 分发和 Q4_1 256-column interleave；实现 GATED_DELTA_NET 算子的 SpacemiT 加速路由；探索为 IQ 量化类型（iq1_s、iq2_s、iq3_s、iq4_nl 等）添加 IME 加速支持的可行性；
+4. 优化 tinyBLAS RVV 的 VLEN=1024 适配。针对 VLEN=1024 评估并调整 LMUL 策略（如从 LMUL=4 改为 LMUL=1 或 LMUL=2），优化 tile 配置以增加累加器数量和寄存器利用率；完善 bf16 计算路径在 tinyBLAS 及其他关键算子中的支持；
+5. 基于 K3 平台的性能分析与调优。利用 perf 或 QEMU 分析热点算子在 VLEN=1024 下的指令执行特征、Cache 行为及访存模式；建立基于 llama-bench 的 K3 性能基准测试集，形成可复现的性能分析实验，并将分析结论转化为实际的代码优化或参数选择策略。
+（5）最终项目实现的目标
+完成上述五项任务中的至少两项，并在 llama.cpp/GGML 的 RISC-V 后端完成不少于三个算子的代码级优化或能力增强。算子应在 K3（VLEN=1024）平台上，相对于项目基线达到不低于 1.10× 的几何平均加速比。项目最终向 llama.cpp 上游贡献不少于三个 Pull Request，并至少被上游合并两个。","1. 完成五项任务目标中的至少两项，并提交对应代码、测试或分析成果；
+2. 完成不少于三个 llama.cpp/GGML 算子的代码级优化或能力增强；
+3. 相对固定 baseline，该算子测试集几何平均加速比不低于 1.10×；
+4. 所有优化通过对应的 GGML 正确性测试，不引入明显性能回退；
+5. 向 llama.cpp 上游提交不少于三个 Pull Request，并最终至少被合并两个；
+6. 输出优化设计文档、功能验证报告及完整性能测试报告；
+7. 若完成性能分析任务，提交可复现的分析配置、数据及分析报告；
+8. 所有任务方向的贡献不与立项时已有的开放 PR 重叠。"
+33,26c520033,VSAG中Merge能力支持和性能优化,基础,AI|Database|Embedded Database,"随着 RAG、智能推荐、图片与文本检索等应用的普及，向量数据库需要持续写入大量高维向量数据，并将数据分布在不同机器、分片或存储层中以满足扩展性和性能需求。为加快近似最近邻查询，系统通常会预先为各批数据构建图索引；但当小索引持续积累、集群节点缩减、分片重组或冷热数据需要统一管理时，多个已有图索引需要被合并为一个新的索引。
+目前，图索引合并通常需要从原始向量数据重新构建索引，该方式计算成本高、耗时长，并可能对在线服务的资源与稳定性造成影响。已有图索引中已经保存了部分有效的邻居关系和局部图结构，但尚缺乏一种能够充分利用这些已有结构、在不完全重建索引的前提下完成高效合并的通用方案。
+本项目希望研究并设计一种可扩展的图索引合并方法，利用多个已有图索引中的邻居关系和图结构，将其高效合并为覆盖全部数据的新图索引。合并后的索引应保持良好的连通性和搜索路径质量，保证近似最近邻查询的召回率与查询性能；同时尽量减少合并过程中的距离计算次数、构建时间和系统资源开销，以适配常见向量数据库的实际应用场景。","1. 在 VSAG 仓库提交至少 1 个可评审代码 PR，实现至少一种图索引的合并能力，支持将多个已有索引合并为覆盖全部向量的新索引；提供配置项、单元测试和使用说明，代码通过既有编译及相关测试。  
+2. 提供可复现的基准脚本、配置和原始结果，至少在 2 个数据集或数据规模配置上测试，并覆盖不同子索引数量、数据分片方式或索引规模。  
+3. 在相同数据集、索引参数和目标召回率下，与从原始向量全量重建索引的基线比较，合并方案在至少 1 个配置上实现不低于 1.5 倍的构建或合并加速，或显著减少距离计算次数；合并后索引覆盖全部数据，召回率相对基线下降不超过 1 个百分点，查询性能不得明显下降。  
+4. 提交实验与性能剖析报告，包含环境、数据规模、合并耗时、加速比、距离计算次数、内存占用、QPS、延迟、召回率、连通性分析、异常处理和限制；提交设计说明及使用文档。"
+43,26a190043,面向RISC-V架构的OpenJDK安全算法优化 ,进阶,RISC-V|Linux|WPA/WPA2,"（1）背景：RISC-V 开放指令集架构已进入服务器与 AI 计算市场，以 SG2044 为代表的主流国产服务器芯片基于 rv64gcv（RVA20/22 基础 profile，仅含通用向量扩展 RVV）。RISC-V 向量密码学扩展（Zvkn/Zvkg 系列）尚未普及，此类芯片无法使用密码学硬件指令。
+（2）已有工作：OpenJDK RISC-V 后端已实现 SHA-2（JDK-8319716）、AES（Zvkned）、GHASH（Zvkg）内建函数，但全部依赖 Zvkn/Zvkg 向量密码学扩展；CRC32（JDK 24）、数组 HashCode（JDK 25）已使用通用 RVV 指令实现。
+（3）存在的不足：在无 Zvkn 扩展的芯片上，SHA-2/AES/GHASH 内建函数被强制禁用并回退纯 Java 实现，密码学性能相差数倍到十余倍；SHA-3 在 RISC-V 上完全未实现。
+（4）希望改进的点：使用通用 RVV 基础指令（vmerge/vand/vxor/vror 等）实现 SHA-2 与 AES 的向量化内建函数，使所有 rv64gcv 芯片无需 Zvkn 即可获得接近专用扩展的加速效果。
+（5）最终目标：实现 SHA-256、SHA-512 与 AES 的纯 RVV 向量化内建函数，通过门控与 Zvkn 版本共存，在 SG2044 实机验证相对纯 Java 预期数倍提升；核心完成后尽量完成 GHASH 与 SHA-3。","1. 实现 SHA-256 纯 RVV 向量化内建函数；
+2. 实现 AES 纯 RVV 向量化内建函数；
+3. 完成门控集成并与 Zvkn 版本共存；
+4. 输出正确性测试与 JMH 性能报告；
+5. 实现 GHASH 纯 RVV 向量化内建函数；
+6. 实现 SHA-3 纯 RVV 向量化内建函数；
+7. 向 OpenJDK 提交 Pull Request 并推动合入；"
+48,269840048,完善 Asterinas uevent 与 udev coldplug 兼容支持,进阶,x86,Linux 内核通过 uevent 将设备注册、注销和状态变化通知给用户空间。systemd-udevd 等设备管理程序监听 `NETLINK_KOBJECT_UEVENT` 组播组 1，接收内核产生的 `add`、`remove`、`change` 等事件，并根据事件中的设备路径、子系统、设备号和设备名称执行规则。Asterinas 已通过 PR #2109 实现 `NETLINK_KOBJECT_UEVENT` 套接字、组播队列、消息序列化和合成事件参数解析等基础设施，但目前尚未接入真实设备生命周期。设备注册、注销和状态变化不会自动产生 uevent，已有的合成事件解析代码也没有连接到 sysfs 设备对象。此外，许多设备在用户空间启动前就已经完成注册，启动阶段产生的 uevent 无法被尚未运行的 udevd 接收。Linux 通过 udev coldplug（启动阶段对已有设备进行枚举并重新触发 uevent）机制解决这一问题：udevd 启动并监听 Netlink 后，`udevadm trigger` 枚举 `/sys/devices` 中已有设备，向每个设备的 `uevent` 属性写入 `add`，由内核重新生成事件并通过相同的 Netlink 渠道广播。本项目将在 Asterinas 新设备模型和 devtmpfs 的基础上，实现真实设备生命周期与 uevent 的连接、根据 sysfs 设备拓扑自动生成事件信息、`/sys/devices/.../uevent` 查询和合成事件触发接口、标准 `udevadm trigger` 所需的 coldplug 能力，以及用户空间监听和端到端兼容性测试。最终目标是让 Asterinas 中的标准用户空间设备管理程序能够发现启动阶段已经存在的设备，并持续接收运行时设备变化事件。本项目不包括实现新的设备模型、devtmpfs、用户态 udev 守护进程或新的硬件热插拔驱动。,"1. 设计并实现统一的内核 uevent API，至少支持 `add`、`remove`、`change`。调用者不得自行硬编码 `DEVPATH`、`SUBSYSTEM` 等基础字段，这些信息应从注册后的设备对象和 sysfs 拓扑中获得。
+2. 每条事件必须包含：`<action>@<devpath>`、`ACTION`、`DEVPATH`、`SUBSYSTEM` 和 `SEQNUM`。具有 DevNode 的设备还应包含 `MAJOR`、`MINOR`、`DEVNAME`。设备提供相关信息时，还应支持 `DEVTYPE`、`DEVMODE`、`DEVUID`、`DEVGID`、`DRIVER` 和 `MODALIAS` 等字段。
+
+设备、设备类和总线应能够通过扩展接口，向 uevent 消息追加各自负责的 `KEY=VALUE` 属性。例如，网络设备可提供 `INTERFACE` 和 `IFINDEX`，PCI 总线可提供 `PCI_ID` 和 `MODALIAS`。
+3. 设备生命周期集成
+  3.1：sysfs 派生视图及 devtmpfs 节点成功建立后发送一次 `add`。
+  3.2：注册失败或回滚的设备不得发送 `add`。
+  3.3：设备路径和元数据失效前发送一次 `remove`。
+  3.4：重复注销不得产生重复 `remove`。
+  3.5：提供设备或子系统主动发送 `change` 的接口。
+  3.6：已注销设备不得继续发送事件。
+  3.7：无监听者或接收队列溢出不得破坏设备注册状态。
+4. 为可发送事件的设备实现只读接口 `/sys/devices/.../<device>/uevent`。读取时，每行输出一个该设备可以提供的 uevent 属性，至少覆盖具有 DevNode 的设备号和设备名称信息。
+
+写入时解析动作并触发合成 uevent，支持格式 `ACTION [UUID [KEY=VALUE ...]]`。没有 UUID 时添加 `SYNTH_UUID=0`；有 UUID 时在事件中保留相同的 `SYNTH_UUID`；非法动作、UUID 或参数应返回适当错误。
+
+至少验证一个具有 DevNode 的真实设备、一个不具有 DevNode 的设备或内核测试设备、一个字符设备或块设备，并验证 UUID 能够从触发请求传播到接收事件。
+5. 实现只读接口 `/sys/kernel/uevent_seqnum`，并保证并发事件序号唯一性。
+6. 标准工具应能够执行 `udevadm monitor --kernel --property` 和 `udevadm trigger --type=devices --action=add`。`udevadm trigger` 枚举到的已注册设备应能通过写入 `uevent` 属性重新产生 `add` 事件，并由监听器从 `NETLINK_KOBJECT_UEVENT` group 1 接收。
+7. 新增内核测试和用户态回归测试，测试场景不少于 8 个，至少覆盖自动 `add`、自动 `remove`、主动 `change`、具有或不具有 DevNode 的事件字段、合成事件无 UUID、合成事件有 UUID 和扩展参数、非法动作/UUID/参数、group 1 组播过滤、注册失败不产生事件、重复注销不产生重复事件以及并发事件序号唯一性。
+
+至少新增一个 C 用户态监听测试程序，按照 NUL 分隔格式解析 uevent 中的 `KEY=VALUE` 字段，不依赖这些字段的非必要排列顺序。
+
+所有相关内核测试、用户态回归测试和 coldplug 端到端测试都必须分别在 x86_64 和 RISC-V 64（`riscv64`）平台完成，并验证内核构建启动、kernel-mode tests、C 用户态监听、sysfs uevent 读写、事件字段、组播、coldplug、并发序号和错误路径。
+8. 提交 uevent 设计文档，补充模块文档或 Asterinas Book。说明设备注册、注销和状态变化时由内核自动产生 uevent 的调用路径，通过 sysfs `uevent` 属性触发合成事件的调用路径，以及 udev coldplug 批量重新触发已有设备事件的完整流程。
+
+在 Asterinas 上运行 systemd-udevd，验证其能够接收 uevent、执行一条测试 udev 规则，并通过 `udevadm info` 查询规则处理后的设备信息；完成测试和文档交付；代码符合 Asterinas Coding Guidelines；向 Asterinas 社区提交 PR，配合评审者完成审阅和修改，推动 PR 最终合入。"
+106,26a190106,基于成熟度评估的RISC-V基础软件性能分析与优化 ,进阶,Linux|RISC-V|Perf,"本项目将选取若干典型基础软件组件作为示例对象，完成测试任务配置、测试结果采集、性能数据解析、成熟度指标计算和报告输出。最终形成可复用的自动化评测流程，使用户能够通过CI执行测试任务，并自动生成包含FI、PA、CQ等指标的评测结果，为RISC-V服务器基础软件适配和优化提供参考。
+RISC-V正向服务器、数据中心和AI计算等场景扩展。基础软件能否正确运行、性能短板在哪里、优化是否有效，是软件适配和部署中需要回答的问题。前期已形成Sapling和Sequoia两项成熟度评价研究，积累了SG2042与鲲鹏920上的30款软件、六维评价数据，以及SG2044与Ampere上的40款软件、四维评价数据。Yuansheng-Bench用于跨架构采集功能与性能数据，并提供perf stat、perf annotate等分析证据，为成熟度评价与性能诊断提供基础。
+本项目围绕“成熟度评估发现短板、性能分析定位瓶颈、辅助优化形成补丁、同条件复测验证收益”开展开发。在现有Yuansheng-Bench基础上，完善测试配置、数据解析、成熟度指标计算及证据关联，从典型基础软件中识别具体测试任务的薄弱项，结合热点、源码和指令分析定位可优化问题，并探索衔接Yuansheng-Agent辅助分析和补丁生成，由开发者审查、验证。
+项目至少完成3个典型基础软件组件的功能、性能与成熟度评测，并选取其中至少1个可优化问题，完成从短板识别到补丁验证的完整案例。成熟度评分复用已有研究方法，明确适用维度、比较基线和缺测项处理，不混用不同研究批次的分数。优化验证需固定软硬件版本、构建参数与负载，检查正确性并报告性能收益及额外开销。最终交付可复用代码、测试配置、原始证据和Markdown或HTML报告，对符合上游要求的补丁发起提交，记录评审状态。","1. 在导师确定的可用RISC-V环境中，完成至少3款典型基础软件的构建、安装和测试配置，记录版本、依赖与构建参数。
+2. 为上述软件接入或完善Yuansheng-Bench测试任务，支持功能、性能数据自动采集和结构化保存，并保留环境与运行日志。
+3. 依据已有成熟度方法计算适用指标，说明比较基线、评分规则及缺测项处理，输出组件评价结果与具体薄弱测试项。
+4. 至少选取1个薄弱测试项，结合perf stat、perf annotate、源码或反汇编证据定位性能瓶颈，形成可核查的分析记录。
+5. 完成至少1个性能优化案例，可使用Yuansheng-Agent辅助分析与补丁生成；提交经人工审查的修改，说明机制、适用条件和限制。
+6. 完成优化前后同条件复测与功能回归，记录重复运行结果、统计口径、性能收益及额外开销，生成Markdown或HTML评测与优化报告。
+7. 向项目成果仓库提交代码、配置、测试用例与复现文档；对符合上游要求的优化补丁发起提交，提供链接并记录评审状态，不将“已提交”表述为“已合入”。
+8. 交付至少1个贯通“成熟度评估、短板定位、补丁优化、复测验证”的可运行示例，并提供数据及报告，便于接入后续网页展示。"
+49,269840049,PMU 驱动与基本 perf 功能支持,进阶,RISC-V|x86|Perf,Asterinas 是一个使用 Rust 编写、兼容 Linux ABI 的通用操作系统内核。其内核采用 Framekernel 架构：安全内核功能位于 `kernel/`，其中禁止使用 `unsafe` Rust；底层硬件访问能力集中在 OSTD 中。Linux `perf` 是连接处理器性能监控单元（Performance Monitoring Unit，PMU）与用户态性能分析工具的核心基础设施。它可以统计 CPU cycles、retired instructions、cache miss、branch miss 等硬件事件，帮助开发者判断性能瓶颈来自计算、缓存、分支预测还是调度开销，并为内核和应用优化提供量化依据。Asterinas 当前尚未实现 `perf_event_open` 系统调用，x86-64 与 RISC-V 架构也缺少 PMU 驱动，因此标准 `perf` 工具无法读取硬件性能计数器。本项目要求参赛者为 x86-64 Architectural PMU 和 RISC-V SBI PMU 建立基础 counting 支持，实现精简且行为明确的 `perf_event_open` 接口，并最终在两种架构上使用标准 `perf stat` 统计 CPU cycles 和 instructions。项目重点是硬件计数器的探测、配置、任务级生命周期管理和 Linux 用户态接口兼容，不追求一次性实现完整的 Linux perf 子系统。Sampling、tracepoint、调用栈、事件复用等高级能力不属于必选范围。,"1. PMU 抽象与驱动：提供架构无关 counting 接口，以及可工作的 x86-64 Architectural PMU 和 RISC-V SBI PMU 后端。
+2. 系统调用实现：完成上述 `perf_event_open`、perf event fd、`read()` 和 `ioctl` 必选子集。
+3. 调度集成：支持 per-task event 的保存、恢复、迁移和资源回收，多个任务之间不得相互污染。
+4. 标准工具演示：在 x86-64 与 RISC-V 64 上使用标准 `perf stat` 成功统计 cycles 和 instructions，各连续运行 10 轮。
+5. 自动化测试：提供驱动配置、属性校验、event 生命周期、错误路径、并发任务和任务迁移等回归测试。
+6. 量化测试报告：记录两种架构的环境、命令、原始输出、10 轮结果和趋势分析，并列出不支持的 perf 能力。
+7. 技术文档：说明抽象设计、寄存器或 SBI 使用方式、锁与 per-CPU 状态、调度交互、Linux ABI 范围和已知限制。
+8. 社区交付：代码遵循 Asterinas 贡献规范，通过与改动相关的格式化、编译、lint 和测试检查，并以便于评审的增量 Pull Request 提交。"
+19,262e80019,Dubbo-Go Triple 协议性能分析与优化,进阶/Advanced,TCP/IP|WebSocket|HTTP|Kubernetes,"项目背景
+Apache Dubbo-Go 是 Apache Dubbo 的 Go 语言实现，Triple 是 Dubbo 3 的核心 RPC 协议，承担云原生、多语言互通和高性能服务调用能力。
+社区已有 Dubbo-Go、Dubbo-Java 与 gRPC-Go 的 benchmark 对比工具 https://github.com/apache/dubbo-go/pull/3502。现有测试显示，Dubbo-Go 已经优于 Dubbo-Java，但与 gRPC-Go 仍存在明显差距。该差距可能来自网络层实现，也可能来自 Triple 协议栈中的序列化、buffer、header、metadata、stream 抽象等开销。
+Dubbo-Go Triple 当前主要基于 Go 标准库 net/http、x/net/http2 以及社区自研的 Triple 协议封装实现。相比 gRPC-Go 的自研网络库，Dubbo-Go 需要兼顾更复杂的 Dubbo 生态兼容性，包括：
+Triple 与 gRPC 协议兼容
+多 codec 支持，例如 protobuf、JSON、Hessian2、MsgPack
+generic call / non-IDL / IDL 场景支持
+attachment / metadata 传递
+filter / interceptor 扩展机制
+与 Dubbo-Java 的跨语言互通
+这些能力带来了更强的通用性，但也可能在高频调用路径中引入额外成本。现有 benchmark 显示，在小包高并发和大包传输场景下，Dubbo-Go 与 gRPC-Go 仍有较大差距。因此，需要围绕 Triple 热路径进行系统化 profiling 与优化。
+本项目希望基于现有 benchmark 和 profiling 工具，分析 Dubbo-Go Triple 的性能瓶颈，并在保证兼容性的前提下进行优化。
+项目目标
+基于现有 benchmark，分析 Dubbo-Go Triple 与 gRPC-Go 的性能差距。
+使用 pprof、trace、benchstat 等工具定位 Triple 调用链路中的性能瓶颈。
+优化 Triple unary 调用路径中的关键开销。
+降低请求延迟、内存分配和 GC 压力。
+形成可复现的性能分析报告。
+向 Dubbo-Go 社区提交可 review、可合入的 PR。
+主要工作内容
+基于现有 Benchmark 进行性能分析基于社区已有 benchmark 工具，完成 Dubbo-Go、Dubbo-Java 与 gRPC-Go 的性能对比，并根据需要补充少量测试场景或指标采集。
+性能瓶颈定位使用 Go benchmark、pprof、trace、benchstat 等工具分析 Triple 调用链路，定位主要耗时点和内存分配来源。
+Triple 热路径优化根据 profiling 结果选择优化点，围绕 Triple unary 调用路径进行优化，并通过 benchmark 验证优化效果。
+可选任务：Codec 序列化可插拔层梳理 Dubbo-Go Triple 当前 codec 机制，探索更清晰、更易扩展的序列化可插拔层。该任务为可选进阶方向，不要求作为基础验收内容。
+建议优化方向
+申请者可根据 benchmark 和 profiling 结果选择合适方向推进，包括但不限于：
+Triple unary 调用链路优化
+Envelope 读写与大包传输优化
+Buffer 分配与复用优化
+Header / Metadata 处理优化
+Codec marshal / unmarshal 热路径优化
+可选：再评估 net/http2 的替代或增强：例如更细控制 HTTP/2 frame、连接池、write buffer、流复用参数，甚至单独实验 netpoll/gnet。
+可选：Codec 序列化可插拔层设计
+具体优化方案不预设，申请者需要通过 profiling 数据说明瓶颈来源、优化思路和预期收益。
+涉及模块
+主要涉及：
+可能涉及：
+具体修改范围以 profiling 结果为准。","1. 一份 Dubbo-Go Triple 性能瓶颈分析报告。
+2. 优化前后的 benchmark 对比数据。
+3. 至少 4 个 Dubbo-Go 社区 PR。
+4. 必要的测试用例和文档更新。
+5. 可选：codec 序列化可插拔层设计或原型实现。"
+83,267cc0083,BanyanDB Stream/Trace 向量化查询的端到端执行追踪与瓶颈诊断,进阶/Advanced,Database|Vector Database,BanyanDB 已为 Stream 和 Trace 查询实现向量化执行及列式 Raw Frame 传输。现有 Stream 向量化链路包含扫描、排序合并、去重、Limit 和 Frame 编解码；Trace 查询则包含索引检索、候选 Trace 选择及完整数据物化等多个阶段。相关向量化改造目前 Measure 向量化查询已经具备较完整的算子级执行追踪，包括统一标签、分布式节点统计、Frame 解码统计以及高扇出场景下的汇总 Span；但 Stream 和 Trace 向量化算子尚未具备同等粒度的诊断能力。Measure Query Tracing 文档此外，Stream/Trace 在启用 Trace 时，当前会避开默认 Raw Frame 返回路径，导致诊断时观察到的执行路径与正常生产查询存在差异，相关逻辑可见 Stream 查询处理和 Trace 查询处理。本项目将为 Stream 和 Trace 向量化查询建立端到端执行追踪能力，使用户能够定位空结果、数据丢弃、慢节点、Frame 编解码、合并、去重及 Trace 物化等阶段的性能瓶颈，同时保证关闭追踪时不增加查询开销。,"1. Stream 和 Trace 的主要向量化算子均生成稳定的 Span 与标签。
+2. trace=true/false 的查询结果在解码后完全一致。
+3. 开启 Trace 后仍执行 Raw Frame 路径，不退化为逐行 Proto 返回。
+4. 单节点及三节点集成测试能够通过 Span 树定位：
+  4.1.   第一个产生空结果的算子；
+  4.2.   丢弃数据的算子；
+  4.3.   最慢的数据节点或合并阶段。
+5. 超过 20 个数据节点时，Span 数量有界，汇总统计完整。
+6. trace=false 基准测试：
+  6.1.   allocs/op 不增加；
+  6.2.   查询延迟回退不超过 5%。
+7. 通过单元测试、集成测试及 go test -race。
+8. 提交完整的用户诊断文档和至少三个真实案例。"
+22,264db0022,让 AgentSight 扛住生产级流量：eBPF 采集管线的内存与稳定性攻坚,进阶,DevOps,AgentSight 是一套面向 AI Agent 的可观测工具，不改一行 Agent 代码，用 eBPF 在内核层零侵入地抓取 LLM API 调用、token 消耗与进程行为，数据流经Probes → Parser → Aggregator → Analyzer → GenAI → Storage管线，完成 HTTP/HTTP2/SSE 解析、请求—响应关联与 token 计量，最终落存储并可视化，目前已能端到端跑通一条完整 trace。但在高流量、长时间运行下，它存在内存开销偏高与稳定性不足的问题：采集入口在下游积压时缺乏背压、连接缓存仅按数量约束而缺少字节量与存活时间维度的控制，导致内存易随负载增长、在途连接可能被挤出而丢失关联；热路径遇到异常输入时还容易 panic，长时间运行也存在资源不能及时释放的隐患。本项目希望在不牺牲采集完整性的前提下，让采集管线在持续高负载下内存有明确上界、面对异常输入能容错降级不崩溃、并建立可复现的压测基线。最终目标是让 AgentSight 采集管线达到生产可用：持续高负载下内存有稳定上界、不随运行时间线性增长，全程无 OOM 与 panic 退出、采集完整性不回退，配套 before/after 量化报告,"1. 基线与压测：可复现的负载生成与基准脚本；内存/吞吐/延迟/丢弃率的 before/after 量化报告。
+2. 内存治理：让管线在持续高负载下内存有上界的实现（含设计说明与取舍依据）。
+3. 异常输入容错与资源泄漏治理的实现；对应的回归测试。"
+20,265800020,Kata DAN CNI：面向 Kubernetes OVN 的无侵入式可扩展网络接入组件,进阶,Virtualization|x86|Linux|RISC-V,Kata Containers 的 Directly Attachable Network（DAN）允许 Kata 虚拟机直接使用主机侧网络设备。Kata runtime-rs 读取以 sandbox ID 命名的 DAN JSON 文件，创建虚拟机网络设备，并在 Guest 内配置 MAC、IP、路由等网络信息。Kube-OVN 已具备 IPAM、MAC/IP 分配、OVN Logical Switch Port（LSP）、ACL 和 logical flow 管理能力，但其节点 CNI 的普通路径会创建 veth 并接入 Open vSwitch（OVS）。对于 Kata DAN，如果先创建普通 veth，再创建使用相同 OVN iface-id 的 TAP，会产生端口竞争和资源清理冲突。本项目计划使用 Rust 开发一个独立的 DAN CNI 组件。在不修改 Kube-OVN Controller 和节点 CNI 源码的前提下，组件复用 Kube-OVN 已有的控制面分配结果，为 Kata创建直接网络 endpoint 和 DAN JSON；对于普通 Pod，则透明委托给原 Kube-OVN CNI。本项目所称“无侵入式”是指不修改 Kube-OVN / OVN-kubernetes 源代码。项目允许新增 DAN CNI 代码、调整 CNI conflist、增加 Kubernetes RBAC，并使用 DaemonSet 安装 CNI 二进制和配置。DaemonSet 只负责安装和部署，不要求学生开发额外的常驻 RPC 服务。,"1. Rust CNI核心程序 实现 CNI ADD、DEL 和基础 CHECK等
+2. 可扩展 backend框架，定义与具体 backend无关的 NetworkContext、BackendState和 DanDevice数据模型；提供 backend注册、配置解析、能力校验和选择机制等
+3. Provider抽象框架，定义与具体 Provider无关的 PodIdentity、NetworkSelection、NetworkAllocation和 LogicalPort；使用 fake Provider证明新增 Provider不需要修改 CNI命令分发、host-tap backend和 DAN生命周期等
+4. 支持 Kube-OVN 只读适配器（最低结项必须完成）
+5. 支持 Host-tap backend（最低结项必须完成）
+7. 测试和质量保障，必须通过社区 CI 并给出测试报告等
+8. 文档和部署资源，架构及资源所有权文档等"
+12,26c520012,vsag GPU 索引构建加速与显存优化,进阶,AI|Database|Documented Database|GPU,"背景：
+随着向量数据规模增长，CPU 构建向量索引的近邻搜索、聚类和距离计算逐渐成为耗时瓶颈。GPU 具有高并行计算能力，但单卡显存通常无法同时容纳完整原始数据和构建过程中的中间索引结构。实际 GPU 加速方案必须同时解决显存容量、HBM 访问效率和 CPU-GPU 数据搬运开销，才能在保证索引质量的前提下缩短构建时间。
+任务目标：
+在 VSAG 现有索引构建链路中，优先选择一种适合 GPU 化的索引作为实现目标。设计并实现支持显存受限场景的分块或流式 GPU 构建方案，使数据规模超过可用显存时仍可完成索引构建。方案应减少 CPU-GPU 冗余搬运，复用显存缓冲区，并在相同数据集、索引参数和质量目标下，相比 CPU 基线取得可量化的构建性能收益。
+主要工作：
+1. 调研 VSAG 中 HGraph、IVF、SINDI、SIMQ 等索引的构建流程，分析近邻搜索、聚类、距离计算等热点，选择一种索引作为主要实现对象，并说明选择依据。
+2. 阅读现有构建接口、数据结构和测试框架，定义 GPU 后端的接口边界、配置项和 CPU 回退行为。
+3. 实现分块或流式构建：将数据和中间结果按批次传输至 GPU，使峰值显存不超过设备可用显存，并通过双缓冲、异步传输或流机制尽可能重叠数据搬运和计算。
+4. 优化显存与带宽利用，包括连续内存布局、合并访存、显存缓冲区复用和减少不必要的数据转换；如采用混合精度或量化，需验证索引质量影响。
+5. 在确定的 NVIDIA GPU、CUDA 版本和 x86_64 Linux 环境上建立可复现基准，对比 CPU 构建基线和 GPU 构建方案的构建耗时、加速比、峰值显存、主机-GPU 传输量、召回率和异常场景表现。
+周期：
+3 个月，包含代码调研与方案设计、GPU 实现与调优、基准测试、文档及实验报告整理。","1. 在 VSAG 仓库提交至少 1 个可评审的代码 PR，完成一种索引的 GPU 加速构建及显存受限下的分块/流式处理，提供配置项、单元测试和使用说明；代码通过既有编译和相关测试。
+2. 提供可复现的基准脚本、配置和原始结果。在至少 2 个数据集或数据规模配置上测试，其中至少 1 个配置的原始数据或构建中间数据无法一次放入目标 GPU 显存。
+3. 在相同数据集、索引参数和目标召回率下，相比 CPU 基线，GPU 方案在至少 1 个测试配置上实现不低于 1.5 倍构建加速；召回率相对基线下降不超过 1 个百分点；峰值显存不超过目标 GPU 可用显存的 90%。
+4. 提交实验与性能剖析报告，包含硬件和软件环境、构建耗时、加速比、峰值显存、CPU-GPU 传输量、召回率、数据规模、异常处理和限制；提交设计说明及使用文档。"
+73,26b1f0073,基于玻尔兹曼机预测与专用量子计算机调度的 GPU 高优先级 / Spot 任务调度,进阶,AI|PyTorch,"大模型训练与推理的爆发，使GPU集群的资源管理从""够用""转向""极限压榨""。生产集群中任务通常分两类：
+•高优先级（High-Priority, HP）任务具有严格的服务等级目标（SLO），不可被抢占；
+•Spot 任务以折扣价占用 HP 释放出的空闲容量，但在HP需要资源时会被驱逐。
+两者共存时，调度器要同时满足三个相互冲突的目标——保障 HP 的 SLO、压低 Spot 的驱逐率与排队时延、最大化集群整体分配率。
+ASPLOS'26 的 GFS（A Preemption-aware Scheduling Framework for GPU Clusters with Predictive Spot Instance Management）一文指出：静态配额下 Spot 任务在需求高峰被频繁驱逐，而 HP 任务又因 first-fit 启发式导致排队过长，集群平均分配率长期低于 40%。GFS 给出了一条""预测—配额—调度""的闭环范式：先用轻量预测模型给出各租户未来 HP GPU 需求的分布（而非点估计），再据分布动态调整 Spot 配额，最后用一个考虑抢占代价的调度策略把 HP 放到合适的节点、必要时驱逐 Spot。其调度子问题被建模为混合整数线性规划（MILP），是 NP-hard问题。
+在Kaiwu-PyTorch-Plugin与Kaiwu SDK的能量模型 / Ising生态中实现一个端到端的GPU HP/Spot调度器，包含一个核心模块：
+• QUBO/真机调度模块：将GFS的抢占感知调度MILP转写为无约束二次二值优化（QUBO）问题，约束以惩罚项嵌入，调用Kaiwu的CIMOptimizer求解，产出真实且不违规的调度动作——HP任务零SLO违约、驱逐仅作用于Spot，使排队时间、完成时间、驱逐率三类指标同时达标。
+本课题要求参赛者在Kaiwu体系内打通""QUBO/真机调度 → SLO 校验""的完整链路，并在阿里 2026 发布的 GPU 集群数据集与自调研数据集上验证。","1. 数据集
+  1.1.主数据集采用阿里 2026 发布的 cluster-trace-v2026-spot-gpu（job_info_df.csv 约 46.6 万条作业、node_info_df.csv 约 4278 个节点、6 种 GPU 型号；字段含 job_name/organization/gpu_model/cpu_request/gpu_request/worker_num/submit_time/duration/job_type，job_type 即 HP/Spot），该trace 即 GFS 论文配套发布的生产 trace；
+  1.2.自调研补充数据集（任选其一或组合）：阿里 ASI cluster-trace-gpu-v2026（155,410 卡、6 个月）、Helios（商汤）、PAI（阿里）、Acme（上海 AI Lab）、Azure / AWS / Google 公开 spot trace，或自采集。需在报告说明所用子集与时间范围；
+2. 完整源代码 + 单元测试，至少覆盖：
+  2.1. HP 任务在任何场景下均不被驱逐（零 SLO 违约）；
+  2.2. 模型保存重载后预测与调度结果一致。
+3.可直接运行的调度示例：在主数据集上完成端到端 trace-driven 仿真；
+4. README：算法原理、API 说明、随机种子与可复现命令、数据集获取与预处理
+5. 实验报告：
+  5.1：调度指标：HP 排队时间、Spot 排队时间、Spot 完成时间、驱逐率（需要与经典方法进行对比）
+  5.2：真机与SA求解时间、解质量、随问题规模的扩展性；"
+63,261760063,RISCV芯片架构上的AGIROS开发环境构建,进阶,RISC-V|QEMU|ARM,"目前AGIROS操作系统的开发，只能基于本地计算机环境，缺乏在服务器端的调测手段，核心原因是：服务器端无法真实模拟端侧的芯片架构（比如：Risc-v，ARM），在这些芯片架构上也缺乏或无法直接运行合适的代码编程工具（比如：code server未提供RISCV,ARM的二进制包），AGIROS的一些RQT窗口无法在服务器端运行。
+本项目目标是在模拟芯片基础上，运行编辑器，并进行基本调测。","1. 在Ubuntu24.04上运行qemu虚拟化RISC-V和ARM64架构，并拉起openEuler，Ubuntu24.04的命令脚本（参考qemu官网ubuntu操作，和openEuler官网，以及AGIROS的资料）。
+2. 在RISC-V和ARM64两种芯片架构，openEuler，Ubuntu24.04两种os系统上，构建code server，形成可直接安装的二进制包。提交code server的源码和构建脚本（一套源码和脚本）。
+3. 在code server中，设计并实现一个AGIROS控制器调试插件，这个插件能和AGIROS control manager和control插件交互，能获取AGIROS的消息等。让这个插件能直观的监控control注册到manager，查看manager和control的消息事件。
+4. 根据code server的监控和调试要求，优化control manager和control插件源码，能够和code server插件配合。"
+51,26a190051,面向数据中心的RISC-V基础软件生态成熟度评估 ,进阶,Linux|RISC-V|Perf|GCC|CentOS,"RISC-V正在从嵌入式场景向服务器、数据中心和AI计算等高性能场景扩展，服务器基础软件的成熟程度直接影响RISC-V平台的可用性和商业落地。前期研究已围绕RISC-V服务器基础软件成熟度开展量化评估，形成了Sapling和Sequoia两项研究成果。其中，Sapling论文已发表于ICSE 2026，Sequoia进一步提出基于第一性原理的软件成熟度评价方法，从功能完整性FI、性能先进性PA、编译质量CQ和开源开发活跃度ODA等维度，对RISC-V软件运行状态进行量化分析。
+目前相关评测流程已经具备研究基础，但仍存在自动化程度不足、测试数据整理成本较高、结果报告生成不够统一等问题。目前自动化测试框架已具备一定的持续集成和测试执行能力，本项目希望在现有 目前测试流程基础上，面向RISC-V服务器基础软件，开发并优化自动化成熟度评测与报告生成工具。
+本项目将选取若干典型基础软件组件作为示例对象，完成测试任务配置、测试结果采集、性能数据解析、成熟度指标计算和报告输出。最终形成可复用的自动化评测流程，使用户能够通过CI执行测试任务，并自动生成包含FI、PA、CQ等指标的评测结果，为RISC-V服务器基础软件适配和优化提供参考。","1. 完成基础软件在RISC-V平台（SG2044\蓝芯\K3）的构建编译安装；
+2. 完成自动化测试任务配置；
+3. 实现软件功能测试、性能测试；
+4. 实现软件的成熟度评分；
+5. 支持至少 3 个基础软件组件评测；
+6. 生成 Markdown 或 HTML 评测报告;
+7. 编写工具使用说明和示例文档;
+8. 输出测试样例和结果复现实验报告。"
+39,26a190039,面向 RISC-V 端侧平台的 ROS 2 具身智能系统开发,进阶/Advanced,UI|PyTorch|YOLO|RISC-V|Perf|Ubuntu|WebSocket|Socket|Programming Language,"具身智能系统需要在真实或近真实环境中完成“感知—计算—决策—执行”的闭环。与云端推理相比，端侧运行能够降低通信依赖与时延，并提升数据隐私、离线可用性和现场可控性。RISC-V 具有开放指令集和持续成长的软件生态，为构建自主、可扩展的机器人端侧计算平台提供了新的技术路径；ROS 2 则为设备驱动、消息通信、任务编排和系统集成提供了成熟的开源基础。
+本项目面向通用的室内巡检原型，不针对特定客户或行业方案。学生将在导师指定的 RISC-V 64 位端侧环境中，完成 ROS 2 设备接入、轻量视觉推理、任务状态管理和系统验证，形成一个可运行、可测试、可复现的具身智能巡检系统。
+1. 已完成 RISC-V 端侧平台、ROS 2 和轻量 AI 推理的初步技术路线调研。
+2. 已整理可参考的公开 SDK、ROS 2、设备接入、模型部署和性能分析资料。
+3. 已具备用于联调的基础移动载体和常用感知设备，并初步划定系统模块与接口边界。
+4. 已有若干可复用的公开模型、测试素材和社区示例，可作为 Bring-up 与功能验证的起点。
+5. 现有参考示例多以单设备或单算法演示为主，缺少面向 RISC-V 端侧的一体化部署、启动和状态管理。
+6. 感知输入、运动/触发信息、AI 结果和任务状态之间尚未形成稳定、清晰且可复用的 ROS 2 接口。
+7. 模型在端侧的时延、吞吐、资源占用、异常恢复和长时间运行稳定性缺少统一验证方法。
+8. 缺少从任务启动、数据采集、推理与结果记录到任务结束的可复现实验闭环，以及配套的测试和文档。
+9. 建立模块化 ROS 2 软件结构，明确设备层、感知/推理层、任务层和记录评测层的职责与接口。
+10. 完成至少一种轻量计算机视觉能力在 RISC-V 端侧的部署，并提供稳定的输入、输出与错误处理机制。
+11. 设计可配置的巡检任务状态机，支持任务开始、触发/到点、感知处理、结果记录和任务结束等基本阶段。
+12. 补齐一键启动、配置管理、运行监控、结构化日志、单元/集成测试和部署文档。
+13. 在不依赖外网的条件下验证核心流程，并形成可复现的性能与稳定性测试结果。
+最终交付一个能够在导师指定 RISC-V 端侧平台上运行的 ROS 2 具身智能巡检原型。系统应能够接入摄像头及至少一种运动或环境状态输入，在端侧执行轻量视觉推理，通过任务状态机组织一次完整巡检流程，并记录任务状态、推理结果、关键时间戳和运行指标。项目需提供可复现的部署方式、自动化测试、技术文档、演示材料和基准测试结果，使其他开发者可以基于公开仓库理解、部署和扩展该系统。","1. 可公开的源代码仓库：采用清晰的 ROS 2 包结构，包含必要的许可证、依赖说明、配置示例和 PR 记录。
+  2.可复现的端侧部署：提供环境准备、构建、启动、停止和故障排查文档，核心流程支持一条命令或等价的标准入口启动。
+  3. 性能与稳定性报告：记录端侧推理时延或 FPS、CPU/内存等资源占用，并完成不少于 30 分钟连续运行或连续 3 轮任务测试。
+  4.项目文档与演示：提交架构说明、接口说明、用户指南、测试报告、项目总结，以及可清楚展示核心闭环的演示视频。"
+54,264db0054,为 Lua-LSM 策略执行引入时间与资源约束,进阶,Linux,"Lua-LSM 是基于 Linux LSM 框架的可编程内核安全机制：安全策略以 Lua 小程序的形式运行在内核态，通过 securityfs 动态加载与卸载，无需重新编译或重启内核即可调整策略，适用于容器、云原生等需要快速迭代安全策略的场景。
+目前它已能在 x86 与 arm64 上端到端运行：策略可动态装卸、覆盖主要 LSM 钩子做访问控制决策，并提供模块内共享的键值字典用于在策略之间保存状态。但策略代码的执行过程目前不受任何约束，既没有执行时间上限，也没有中止手段，这在投入生产实际使用前是一处必须补齐的短板。一段不会结束的策略，后果取决于它在哪个上下文被调用：在普通系统调用触发的钩子里，比如进程打开文件，该进程会一直阻塞而它此时通常持有文件系统锁，故障会牵连其他访问同一对象的进程；在软中断路径的钩子里，比如网络收包，当前实现为获取 Lua 虚拟机而关闭了抢占，该 CPU 会因此完全失去响应。
+触发上述情形不要求策略作者写出显然的死循环。策略所检查的对象，包括文件路径、扩展属性、报文内容，都由被检查的一方提供，对方可以构造远超预期的输入，让本应很快返回的判断持续占用 CPU。与执行时间相关的还有一个问题：策略执行出错时，当前的处理是返回钩子的默认值，而访问控制类钩子的默认值基本都是允许，这意味着能让策略执行失败或超时的输入就能换取一次放行。如果只是加一个超时、超时后沿用现有出错逻辑，等于把拒绝服务问题换成了策略绕过。
+本项目希望为策略执行建立可预期的资源边界与明确的失败语义，并分两步推进。第一阶段收口内核 Lua 库函数中执行量由输入决定的路径，这部分改动只影响内核 Lua 库，边界清晰、可独立验证，同时从零建立起 Lua-LSM 的策略测试环境。第二阶段在虚拟机层面引入执行时间预算，使超时能被可靠中止、失败方向为拒绝而非放行、反复超时的策略被自动隔离，这部分涉及原子上下文推理与若干前置问题，探索性较强。最终目标是让 Lua-LSM 在面对恶意或异常输入时，策略执行有明确的时间与工作量上限，超时中止后返回拒绝，问题策略可被隔离并留下可追溯记录，并配套可复现的测试与使用文档。","1. 内核 Lua 库函数的执行边界与测试基建（要求可合入主线即可）
+字符串库执行量上限：为模式匹配等执行量由输入规模决定的库函数引入上限，超出后报错退出；上限取值需有度量依据，并验证正常使用不受影响。
+2. 虚拟机层的执行时间预算与失败处理（探索性）
+借助解释器执行钩子为每次策略调用设定时间预算，区分普通与原子上下文，超时可靠中止。提供覆盖上述行为的可复现测试，以及说明新增执行约束的策略作者文档。"
+38,262dc0038,为 Libra 增加操作命令日志,进阶,Git,"Libra（github.com/libra-tools/libra）旨在构建 AI Agent 原生的版本控制与协同系统。在传统的 Git 范式中，commit 是显式且昂贵的，分支切换与历史重写（如 rebase/amend）极易导致工作区状态丢失；而现代版本控制系统（如 Jujutsu / jj）引入了全新的范式：
+全命令 Operation Log（操作日志）：每次 CLI 或 Agent 的任何修改（包含未提交的修改、分支变更、rebase 等）都会记录为一个可追溯的 Operation。
+完整快照（Working Copy Snapshots）与 Undo/Redo：自动为 Working Copy 生成快照，支持秒级 undo / redo 撤销任意历史操作。
+稳定 Change ID 与历史重写谱系（Genealogy）：通过独立于 Commit Hash 的 Change ID 标识逻辑变更，在历史被重写/rebase 时保持 ID 不变，并记录变更的演进关系链（Rewritten-by Genealogy）。","1. 完成相关设计文档；
+2. 根据文档完成功能设计；
+3. 完成和 jj 的 Benchmark 对比，并发布文章；"
+92,267180092,面向openKylin社区基础设施的自动化质量测试平台,进阶,Code Review|Web Application|CI|DevOps|ARM|Linux|RISC-V|x86,"背景：openKylin社区已搭建服务广大开发者、企业会员的基础设施，包括官网、文档平台、论坛、统一身份、CLA签署、SIG管理及下载服务等。基础设施版本迭代或站点调整可能引入链接失效、页面结构变化、交互中断和视觉回归，需要以真实用户路径持续验证社区基础设施体验。
+已有工作：目前社区各类基础设施平台均已完成建设并持续提供服务，覆盖社区内容发布、资料学习、用户交流、身份认证、贡献者协议签署、SIG协作和系统镜像下载等核心场景，为建设统一自动化测试体系提供了明确的测试对象和业务路径。
+现有不足：各平台质量验证主要依赖人工排查，尚无统一的测试资产、用户旅程模型和自动执行工具，难以体系化覆盖跨站点功能；版本变更后缺少稳定的回归基线、过程证据和历史对比，故障通常在用户反馈后被动发现，也无法形成可复用的发布质量门禁。
+改进方向：从零研发自动化质量测试平台，建设测试资产与环境管理、用户旅程DSL、任务编排、Playwright浏览器执行、规则检测、证据采集、结果分析和质量看板等能力。执行器支持跨站跳转、步骤编排、断言、重试、超时、并发限流、多浏览器与多视口运行；平台通过统一数据模型关联旅程、任务、节点、失败原因、截图及日志。
+最终目标：形成“资产管理—旅程设计—自动执行—证据留存—结果评审—问题改进”的闭环，交付可部署、可扩展的自动化质量平台MVP；落地不少于5条openKylin核心只读用户旅程和30个测试节点，覆盖至少6类社区基础设施，并支持PR评审和CI发布流程复用，为社区持续质量改进提供客观依据。","1.完成测试资产、环境和权限管理；
+2.设计可版本化的用户旅程DSL；
+3.开发基于Playwright的旅程执行器；
+4.实现手动、定时、API和CI任务触发；
+5.支持多浏览器、多视口与跨站跳转；
+6.支持断言、重试、超时、并发和限流；
+7.实现链接、结构、无障碍和视觉检测；
+8.采集截图、Trace、DOM及网络日志；
+9.建设结果看板、趋势分析和报告导出；
+10.落地不少于5条旅程和30个测试节点；
+11.新增模块自动化测试覆盖率不低于80%；
+12.编写部署、DSL、扩展及运维文档。"
+97,2647b0097,面向多架构环境的 vLLM Semantic Router 运行支持,进阶,AI|RISC-V|LLMOps,"随着大语言模型（LLM）应用快速发展，模型服务逐渐从传统服务器环境扩展到更多计算平台。vLLM Semantic Router 是面向 LLM 应用的重要基础组件，通过分析请求特征并选择合适的模型服务，实现不同推理后端之间的智能路由和统一访问。
+目前 vLLM Semantic Router 已支持主流 Linux 环境下的构建、部署和运行，并能够连接不同类型的 LLM 推理服务。然而，随着 RISC-V 等新兴计算架构逐渐应用于云计算、边缘计算和 AI 基础设施场景，vLLM Semantic Router 在 RISC-V64 平台上的构建流程、依赖支持、容器发布以及运行验证仍缺少完整支持路径。
+由于不同 CPU 架构在编译工具链、基础镜像、第三方依赖以及运行时环境方面存在差异，直接迁移 vLLM Semantic Router 可能出现编译失败、依赖不兼容、运行异常以及性能退化等问题。因此，需要建立针对 RISC-V64 平台的系统化适配和验证流程。
+本项目面向 RISC-V64 平台建立 vLLM Semantic Router 跨架构运行支持体系：完成 riscv64 Linux 环境下的构建与部署验证，解决关键依赖和编译兼容问题，完善多架构容器构建流程，并建立覆盖服务启动、请求处理、模型路由以及端到端调用链路的功能与性能验证方案。","1. 完成 vLLM Semantic Router 在 RISC-V64 平台的构建环境分析，梳理源码依赖、编译流程以及架构相关组件
+2. 实现 vLLM Semantic Router 核心组件在 RISC-V64 Linux 环境下的源码编译与运行支持，解决编译工具链、第三方依赖以及系统库兼容问题
+3. 完善 vLLM Semantic Router 多架构容器镜像构建流程，支持 RISC-V64 Docker 镜像构建、启动和运行验证。
+4. 覆盖核心功能验证，包括 Router 服务启动、模型服务注册、请求路由以及端到端请求转发流程。
+5. 输出 RISC-V64 与 x86_64/aarch64 平台下的构建过程、运行环境和功能验证对比报告
+6. 定位至少 1 个 RISC-V64 平台运行过程中的兼容性或性能问题，并完成原因分析
+7. 形成 vLLM Semantic Router RISC-V64 平台部署指南，包含环境准备、构建流程、部署步骤、测试方法和已知问题。"
+99,26fef0099,Mooncake PG 集合通信算法优化,进阶/Advanced,AI|PyTorch,(1) 相关背景集合通信是分布式训练和推理服务的重要基础能力，常见操作包括 AllReduce、AllGather、ReduceScatter 和 Broadcast。随着模型规模和并发度增长，集合通信的效率会直接影响系统整体性能。NCCL 等 GPU 集合通信库通常会占用一定 GPU SM 资源。当通信与计算任务并发运行时，可能产生资源竞争。Mooncake PG 基于 Mooncake Transfer Engine 提供集合通信能力，支持通过 host-side transport 进行数据传输，适合探索低 SM 占用和通信计算解耦的实现方式。(2) 已有工作Mooncake PG 已实现 PyTorch ProcessGroup 接口，并支持 AllReduce、AllGather、ReduceScatter、Broadcast 等集合通信操作。当前实现支持 TCP 和 RDMA 等传输方式，并提供了基础的正确性测试和性能测试工具。(3) 存在的不足当前集合通信实现仍有较大的优化空间，在不同消息大小、进程规模和网络环境下，数据分块、传输流水、同步开销和通信调度策略还不够完善，整体性能与成熟集合通信实现存在差距。(4) 希望改进的点本项目将围绕 Mooncake PG 的集合通信算法和执行流程开展优化，包括改进数据分块和流水传输策略、减少不必要的同步与内存拷贝，并探索适用于不同网络拓扑和传输方式的通信算法。(5) 最终项目实现的目标实现一套可合并到 Mooncake 社区的集合通信优化方案，覆盖 AllReduce、AllGather、ReduceScatter 和 Broadcast 中的一个或多个操作，在 TCP 和 RDMA 等传输环境下取得可重复的性能改进，并提交包含代码、测试和性能数据的社区 PR。,"1. 完成 Mooncake PG 一个或多个集合通信操作的性能优化，并提交对应的正确性测试和性能基准。
+2. 向 Mooncake 社区提交包含代码、测试、文档和实验结果的 pull requests。"
+26,2698a0026,KubeEdge-Sedna 异构边缘 AI 模型部署适配与预检工具,进阶/Advanced,AI|Cloud Native,随着 AI 推理服务逐渐部署到边缘节点，边缘设备在处理器架构、AI 加速设备和推理运行时等方面呈现明显的异构特征。不同节点可能采用 x86_64、ARM64、RISC-V 等处理器架构，并配置 GPU、NPU 或 CPU 等计算资源。在模型部署过程中，开发者通常需要人工确认节点架构、设备资源、容器镜像、模型格式和推理运行时是否兼容，配置不匹配容易导致镜像启动失败、设备不可用或模型加载异常。本项目拟在 KubeEdge-Sedna 中实现异构边缘 AI 模型部署适配与预检工具。工具将采集边缘节点的处理器架构、AI 加速设备和运行时等信息，形成统一的节点 AI 能力描述；在模型服务下发前，对模型、镜像、运行时和节点资源进行兼容性检查，并根据节点能力匹配适合的模型镜像和推理运行时。项目将支持 x86_64、ARM64、RISC-V 三类处理器架构，并完成至少两种 AI 推理运行时的适配验证。工具将以 Sedna 扩展组件的形式集成，提供能力采集、兼容性检查、部署匹配及结果上报能力，并通过自动化测试验证检查结果的准确性。,"1. 支持 x86_64、ARM64、RISC-V 三类节点能力采集。
+2. 支持至少两种 AI 推理运行时适配。
+3. 完成不少于 20 个兼容性测试用例，检查准确率不低于 95%。
+4. 完成 Sedna 集成、异构节点验证及使用文档。"
+42,26a190042,面向 RISC-V 平台的 KubeRay 与 Ray 适配及性能优化,进阶,Kubernetes|RISC-V|Linux,Ray 是面向分布式计算、AI 训练、在线推理和数据处理的重要开源框架，KubeRay 负责在 Kubernetes 上声明式管理 RayCluster、RayJob 和 RayService。当前 Ray 官方发行主要覆盖 x86_64、Linux aarch64/ARM 和 Apple silicon，RISC-V 平台尚未形成稳定的官方安装、镜像、CI 与性能基准路径。随着 RISC-V 服务器、开发板和 AI 加速平台逐步进入云原生与边缘智能场景，Ray + Kubernetes 在 RISC-V 上的性能基准、瓶颈分析和优化实践具备现实价值。 本项目面向 RISC-V 平台建立 KubeRay 与 Ray 的可复现性能优化闭环：完成 riscv64 Linux/Kubernetes 环境下的 KubeRay/Ray 基础运行验证，建设覆盖 RayCluster 启动、worker 注册、任务调度、对象传输、Ray Serve 请求链路的性能基准，采集与 x86_64 或 aarch64 的对照数据，定位关键性能瓶颈，并提交一个以上可量化验证的性能优化成果。 项目不以一次性完成 Ray 全量 riscv64 官方发行作为目标，而是以可复现基准、清晰瓶颈分析、优化前后量化对比、上游可接受改进和 RISC-V 性能调优指南为主要产出，帮助社区持续推进 Ray on RISC-V 的工程可用性和性能表现。,"1. 建立 RISC-V 平台 KubeRay/Ray 基准测试体系。
+2. 覆盖启动耗时、worker 注册、调度延迟和对象传输。
+3. 覆盖 Ray Serve 请求延迟、吞吐和资源占用。
+4. 输出 RISC-V 与 x86_64 或 aarch64 的对照性能数据。
+5. 定位至少 1 个明确性能瓶颈并形成分析报告。
+6. 提交 1 个以上性能优化成果并给出量化对比。
+7. 形成 RISC-V 平台 KubeRay/Ray 性能调优指南。
+8. 输出完整验证报告，包含环境、命令、日志、数据和剩余风险。"
+52,268860052,完善 deepin-ports next 仓库,进阶,Linux|RISC-V,"相关背景
+deepin-ports SIG 是 deepin 社区负责将 deepin 操作系统移植与适配到更多硬件架构（如 ARM64、RISC-V、LoongArch 等）和异构设备（如各种 SoC 开发板、SBC 及特定终端设备）的兴趣小组。
+为满足适配 RISC-V RVA23 Profile 的新一代硬件需求，deepin-ports SIG 在 deepin 25 基础上建立了 next 仓库。该仓库旨在集成最新的工具链与核心基础库，其整体软件版本规划不低于 debian forky。next 仓库一方面为符合 RISC-V RVA23 规范的新硬件提供底层支持与极致性能优化，另一方面也作为 deepin 25 向下一代操作系统版本过渡的技术验证场。
+已有的工作
+在过去的几个月中，deepin-ports SIG 已在四大主流架构（amd64、arm64、riscv64、loong64）上初步完成了 next 仓库的基础框架构建：
+GCC、LLVM、Rust 等关键编译器与工具链，以及 glibc、mesa、openssl 等核心基础库的新版本升级。
+针对端侧大模型（LLM）推理需求，成功打包并集成了开启 RVA23 优化的 llama.cpp 和 ggml。
+针对 SG2044（模拟 RVA23 环境）和 SpacemiT K3 等硬件，完成了包含 next 仓库的系统镜像适配与测试，验证了工具链与新库带来的性能提升。
+存在的不足
+当前 next 仓库叠加在 deepin 25 之上，大量上层软件包尚未基于新工具链进行 rebuild，无法充分发挥新工具链的优化效果与性能优势。
+deepin 25 仓库内部分软件包未在 GitHub 上维护独立代码库，且源码版本过于陈旧，在新版 GCC/LLVM/glibc 环境下编译时容易出现构建失效（FTBFS）的问题。
+桌面环境（DDE）与 DTK 基础库存在复杂的依赖关系，基础库更新可能导致 API/ABI 破坏，需要向 DTK/DDE 组件提交兼容性补丁（部分已在 Arch Linux 等上游发行版中解决并上游化，但仍需在 deepin 体系内验证）。
+希望改进的点
+基于 next 仓库的工具链对基础库及上层关键软件包进行全面重构，消除 FTBFS 问题。
+清理并修复老旧软件包在新工具链下的编译报错，针对存在 API/ABI 变动的底层库，backport 上游补丁或联动重构建关联软件包，解决兼容问题。
+修复并适配 DTK/DDE 等桌面组件在 next 仓库下的编译构建与运行。
+实现基于 next 仓库构建四大架构（含 RISC-V RVA23 设备）主线 ISO 及启动镜像的流程。
+核心目标
+形成一个自洽的 next 基础仓库，覆盖 deepin 主线 ISO 及 deepin-ports 各架构镜像预装的绝大部分核心软件包。
+基于 next 仓库构建出的系统镜像能够成功在四大架构（amd64、arm64、loong64 以及支持 RVA23 的 RISC-V 设备）上引导启动并正常运行。
+保障 next 仓库与 deepin 25 基础仓库的叠加能力，允许用户在 next 系统环境中手动添加 deepin 25 软件源并扩展安装更多应用。
+所有针对 FTBFS 问题的修复 patch、backport 补丁及打包配置文件需全部规范提交至社区仓库。
+可选 / 进阶目标
+进一步挖掘 RVA23 架构特性，为更多关键基础库开启相关的编译选项。","1. 软件与成果产出
+  1.1：经过新工具链成功 rebuild 并通过验证的 next 软件包集合（发布至 deepin-ports next 仓库）。
+  1.2：所有修补 patch、打包配置文件规范合入 deepin 社区 GitHub 代码仓库。
+  1.3：基于 next 仓库成功构建系统测试镜像（ISO 或 磁盘镜像）。
+2. 测试与验收标准
+  2.1：next 仓库核心基础库自洽，上层依赖完整，无严重依赖断裂问题。
+  2.2：在支持 RVA23 的 RISC-V 硬件/模拟器以及 amd64/arm64/loong64 环境下，基于该仓库构建的镜像能顺利引导并进入图形或命令行终端。
+  2.3：可以在 next 系统中成功叠加 deepin 25 源并安装常用桌面应用。
+  2.4：提交的代码与补丁逻辑清晰，符合社区规范，并通过 deepin 的代码审查。"
+66,267180066,基于openKylin X-Kernel实现RK3588 NPU驱动与边缘AI推理链路,进阶/Advanced,ARM|Programming Language|Chip Design/Verification|Machine Learning,"(1) 相关背景
+RK3588 集成 6 TOPS NPU，常用于边缘网关、机器人、工业视觉和本地大模型轻量推理等场景。现有推理链路通常依赖 Linux 内核驱动、用户态 Runtime 与厂商 SDK，系统栈较厚，难以在教学型或研究型操作系统中展示从设备驱动到模型执行的完整路径。openKylin社区主导的X-Kernel 是基于 Rust 的宏内核实验系统，具备内存安全、模块化和面向现代硬件扩展的优势，适合承载一条可研究、可复现的边缘 AI 推理链路。
+(2) 已有工作
+X-Kernel 已具备基础内核框架、设备管理与用户态接口扩展能力；RK3588 生态中已有 NPU 相关文档、开源示例和用户态推理工具可参考。社区也积累了 Rust 驱动开发、设备树解析、DMA 缓冲区管理和异步任务调度等实践。
+(3) 存在不足
+• X-Kernel 目前缺少面向 AI 加速器的真实设备驱动案例。
+• RK3588 NPU 的命令提交、内存映射、中断处理和用户态接口尚未在 Rust 宏内核中形成可复用抽象。
+• 边缘推理通常停留在用户态示例，缺少内核驱动、Runtime 适配、模型部署和性能评估的端到端链路。
+• 缺少针对 NPU 驱动稳定性、错误恢复和推理性能的系统化测试。
+(4) 希望改进的点
+• 在 X-Kernel 中实现 RK3588 NPU 设备发现、初始化、内存管理、中断处理和任务提交。
+• 设计 Rust 风格的安全驱动接口，封装 unsafe 边界，降低后续设备驱动开发成本。
+• 提供用户态 ioctl/syscall 或字符设备接口，并适配最小推理 Runtime。
+• 完成典型模型的端到端推理演示，例如图像分类或目标检测。
+• 建立功能、稳定性和性能测试，输出可复现实验报告。
+(5) 最终项目实现目标
+完成一个可在RK3588开发板上运行的openKylin X-Kernel NPU驱动原型，并打通模型加载、张量缓冲区分配、NPU任务提交、结果回收和用户态推理调用链路。项目最终应提供可编译代码、示例程序、测试用例、部署文档和性能评估报告。","1. 在openKylin操作系统环境下，完成 RK3588 NPU 设备初始化与资源管理。
+2. 实现 NPU DMA 缓冲区和内存映射接口。
+3. 实现任务提交、中断处理和结果回收流程。
+4. 提供用户态推理 Runtime 适配接口。
+5. 完成至少一个模型的端到端推理 Demo。
+6. 补充驱动测试、部署文档和性能报告。"
+55,26cf40055,Dubbo Admin Agent 上下文管理实现,进阶/Advanced,AI|LLM,"Dubbo Admin Agent是一个专注在Dubbo领域的SRE Agent。目前Agent已经实现基本的loop，工具调用和数据接入。但目前的Agent缺乏上下文管理，包括1. Prompt (Template)管理
+2. 跨对话记忆
+3. 长上下文压缩
+而上下文管理作为Agent中最重要最核心的部分，需要经过精密的设计。该项目最终实现目标期望为：1. 完整的prompt（template）管理功能，包括System prompt 设计，by user/by session级别的prompt设计与注入
+2. 跨对话记忆(Memory)能力，包括记忆的分类和存储，模型自动检索/更新记忆，记忆在上下文中的注入
+3. 上下文压缩能力，按照工具长度裁剪，上下文长度阈值，紧急裁剪等多个级别进行压缩，确保会话能够一直进行","1. 提交至少一个相关的PR到https://github.com/apache/dubbo-admin仓库
+提交完成报告到 https://github.com/apache/dubbo-admin仓库
+2. prompt管理，跨会话记忆以及上下文压缩这三个功能必须完备，能够本地启动/云端启动完成基本功能验证。包括prompt template渲染，跨对话记忆验证，长对话压缩实测。功能验证需要记录到报告中
+3. 需提供覆盖prompt管理，跨会话记忆，上下文压缩这三个主要功能的单元测试"
+74,2622b0074,为客户端实现自定义输出可共用的框架,进阶/Advanced,CentOS|Clang|GCC|GDB|GNU|Linux|Ubuntu|Programming Language|TCP/IP,"背景：volclava拥有多个客户端查询命令，可以获得到不同内容的集群详细信息，例如可以通过如下方式返回集群内的机器信息：
+目前问题：
+目前这两种格式存在的问题是：简洁信息格式，提供的行列式信息有限；详细信息格式，给用户解析客户端输出带来一定难度。现在需要提供一种新的“自定义格式化”的客户端输出，用户可以指定自己感兴趣的字段、定义列宽、定义字段分割符，这样既能给用户带来获得信息的自由，又能更加容易地解析返回结果，比如：
+期待的改进：
+目前我们拥有bjobs -o自定义格式化输出，但是做的比较简洁，不支持指定列宽和定义字段分割符，扩展字段也不容易。现在我们想构建一套通用的“自定义格式化输出”的框架，bjobs -o/bhosts-o/bqueues/lshosts -o 能够共用这套代码，完成格式化输出，新命令想要支持-o，也能快捷的应用这套代码框架，想要支持新的字段，也能方便扩展。       “-o” 格式化输出的语法要求支持以下两种：       ""field_name[:[-][output_width]] ... [delimiter='character']""       ""field_name[%[-][output_width]] ... [delimiter='character']""例如：","1. 实现一套“自定义格式化输出”的框架，客户端把-o类型的查询请求发给服务器端后，服务器收集请求的字段
+2. 应用上述框架，优化bjobs -o的实现，实行bhosts -o/bqueues -o/lshosts -o
+  2.1. bjobs -o支持的字段有：""JOBID"",""JOB_IDX"", ""USER"", ""STAT"", ""QUEUE"", ""FROM_HOST"", ""EXEC_HOST"", ""JOB_NAME"", ""SUBMIT_TIME"",""PROJ_NAME"", ""CPU_USED"", ""MEM"", ""SWAP"", ""PIDS"", ""START_TIME"", ""FINISH_TIME"", ""EXIT_CODE""
+  2.2. bhosts -o支持的字段有：""host_name""(hname), ""status""(stat),""jl_u""(jlu),""max"",""njobs"",""run"",""ssusp"",""ususp"",""rsv"",""dispatch_window""(dispwin),""available_mem"",""reserved_mem"",""total_mem""
+  2.3. bqueues -o支持的字段有：""queue_name""(qname),""description""(desc),""priority""(prio),""status""(stat),""max"",""jl_u""(jlu),""jl_p""(jlp),""jl_h""(jlh),""njobs"",'pend"",""run"",""susp"",""rsv"",""ususp"",""ssusp"",""nice"",""hosts"",""res_req"",""max_corelimit""(corelimit),""max_cpulimit""(cpulimit),""default_cpulimit""(def_cpulimit),""max_datalimit""(datalimit),""default_datalimit""(def_datalimit),""max_filelimit""(filelimit),""max_memlimit""(memlimit),""default_memlimit""(def_memlimit),""max_processlimit""(processlimit),""default_processlimit""(def_processlimit),""max_stacklimit""(stacklimit),""max_swaplimit""(swaplimit),""max_tasklimit""(tasklimit),""min_tasklimit"",""default_tasklimit""(def_tasklimit),""max_threadlimit""(threadlimit),""default_threadlimit""(def_threadlimit)
+  2.4. lshosts -o支持的字段有: ""HOST_NAME""(hname),""type"",""model"",""cpuf"",""ncpus"",""maxmem"",""maxswp"",""server"",""RESOURCES""(res),""maxtmp"",""nprocs"",""ncores"",""nthreads"",""RUN_WINDOWS""(runwin)
+  2.5. 注意需要定义：1. 字段有默认宽度；2.()里的是简短的别名；3.字段名字不需要区分大小写；4. -o opion不可以和格式输出参数-w/-l一起使用；可以和其他检索条件一起使用；5. lshosts中maxmem"",""maxswp"",""maxtmp""显示单位受LSF_UNIT_FOR_LIMITS参数影响，默认是m。
+3. 有相关设计和使用文档"
+27,264db0027,为 Lua-LSM 适配 RISC-V 架构与共享字典功能支持,进阶,Linux,"Lua-LSM 是基于 Linux LSM 框架的可编程内核安全机制：安全策略以 Lua 小程序的形式运行在内核态，通过 securityfs 动态加载与卸载，无需重新编译或重启内核即可调整策略，适用于容器、云原生等需要快速迭代安全策略的场景。
+目前它已能在 x86 与 arm64 上端到端运行：策略可动态装卸、覆盖主要 LSM 钩子做访问控制决策，并提供模块内共享的键值字典用于在策略之间保存状态。但有两处限制影响它的实际落地：一是内核 Lua 解释器的错误处理依赖架构提供的非局部跳转能力，RISC-V 尚未提供该支持，导致整个机制在该架构上无法启用；二是共享字典完全封闭在内核态，用户态既观测不到策略的运行时状态，也无法向策略下发数据，策略要接受外部输入只能重新加载一份新代码。而字典当前又不接受字符串，难以承载路径、进程名这类最常需要交互的名单数据，策略逻辑与策略数据因此被迫耦合在一起。
+本项目希望补齐 RISC-V 的架构支持，并在恰当的权限约束下把共享字典安全地透出到用户态，建立 ""用户态下发数据 → 内核策略即时生效 ""的双向通道，使策略逻辑与策略数据解耦。最终目标是让 Lua-LSM 在 RISC-V 上可构建、可加载、策略执行与错误回退路径行为正确，同时用户态可读写共享字典，在并发访问与模块卸载场景下无内存安全问题，并配套可复现的测试与使用文档。","1. RISC-V 架构支持: 补齐 Lua 解释器所需的架构能力并接入内核构建配置; 在 QEMU RV64 环境下完成构建与启动验证，策略加载、执行及异常回退行为均正确; 提供覆盖正常返回与跨栈帧跳转的测试用例。
+2. 共享字典用户态接口: 通过 securityfs 提供字典的枚举、读取与写入能力，含权限模型设计与取舍说明; 扩展值类型以支持名单类字符串数据,或给出等效的替代设计。
+3. 端到端示例与文档：用户态更新名单后策略即时生效的完整示例，以及对应的接口文档"
+47,269840047,实现 Asterinas RISC-V 进程调试能力,进阶,RISC-V,Asterinas 是一个使用 Rust 编写、采用 framekernel 架构的通用操作系统内核，兼容 Linux ABI。本项目面向 RISC-V 上缺失的进程调试能力，补齐 `ptrace` 系统调用的架构相关层，使 GDB 与 strace 等调试工具能够在 RISC-V 上正常工作。Asterinas 已实现 ptrace 的架构中立部分，包括 tracer/tracee 关系管理、停止与唤醒状态机、选项处理与 fork/exec 事件上报。本项目在此基础上构建 RISC-V 的架构相关层，为 `PTRACE_PEEKUSER`、`PTRACE_POKEUSER`、`PTRACE_SINGLESTEP`、`PTRACE_GETREGS`、`PTRACE_SETREGS` 五个请求提供 RISC-V 实现，使调试器能够读写被跟踪进程的寄存器状态。项目将围绕 RISC-V 自身的 ptrace ABI 建模。RISC-V 通过 `PTRACE_GETREGSET` 和 `PTRACE_SETREGSET` 配合 regset 编号访问寄存器，需要建立 regset 分发机制作为寄存器访问的基础路径。项目还需要重新设计 ptrace 的架构抽象边界。当前架构中立层的 `TraceeState` 直接保存 x86 的寄存器快照，例如 `fs_base` 与 `gs_base` 等，RISC-V 上没有对应物，需要将 `TraceeState` 寄存器快照与系统调用返回值抽象为架构自定义类型，使中立层不再感知具体架构的寄存器构成。最终预期 GDB 能在 RISC-V 上附加进程、读写寄存器、设置断点并继续执行，strace 能跟踪系统调用，LTP 的 ptrace 相关测试在 riscv64 上通过。,"1. RISC-V ptrace 架构层实现完整：新增 `kernel/src/arch/riscv/ptrace.rs` 提供与 x86-64 对等的接口；消除 `syscall/ptrace.rs` 与请求分发路径上的条件编译门控，且须通过实现 RISC-V 侧达成。
+2. `PTRACE_GETREGSET` / `PTRACE_SETREGSET` 实现完成，至少支持 `NT_PRSTATUS` 与 `NT_PRFPREG`；RISC-V 的 `user_regs_struct` 布局与 Linux uapi 头文件逐字段一致，并有单元测试或编译期断言验证字段偏移。
+3. ptrace 架构抽象边界重新设计：`TraceeState` 中的寄存器快照与系统调用返回值改为架构自定义类型，架构中立层不再出现 `fs_base`、`gs_base`、`orig_rax` 等 x86 专属概念，消除 `ptrace/mod.rs` 的条件编译门控；并提交设计说明，论证该抽象对 x86-64 与 RISC-V 均成立，且后续接入其他架构时无需再引入条件编译。
+4. LTP 的 `ptrace01`–`ptrace11` 中，在 riscv64 上启用并通过的用例数不少于 6 个；未通过用例在屏蔽列表中逐条注明原因，按“内核缺陷 / 环境限制 / 架构上不适用”分类归档。
+5.  新增不少于 3 个针对 RISC-V ptrace 的回归测试并接入构建。
+6. 在 riscv64 上使用 GDB 附加到运行中的进程，完成寄存器读取、断点设置与继续执行；使用 strace 跟踪一个程序，输出可与 Linux 上的结果对比。两项均提交完整操作记录。
+7. 保持 Asterinas 的 x86-64 与 LoongArch 构建、启动及测试行为不受影响，并通过项目要求的格式化、静态检查和相关回归测试。
+8. 学生本人在项目周期内完成相应贡献，代码、测试和文档以 PR 形式提交到项目成果仓库，并在结项审核前完成合入。"
+85,2662f0085,Apache ShenYu AI & Agent Gateway Governance 能力增强设计方案,进阶/Advanced,Programming Language|Spring Cloud|Spring Boot,各位希望参与 Apache ShenYu 社区、关注 API 网关与 Agent 基础设施的同学们：随着大模型应用从单次问答走向 Agent 化编排，网关面对的流量对象不再只有传统 HTTP/RPC 服务，也包括 LLM 调用、MCP Tool/Resource/Prompt 调用，以及未来 Agent 与 Agent 之间的交互。Apache ShenYu 已经具备插件化网关、动态配置同步、认证鉴权、限流、日志、指标、AI Proxy、AI Token Limiter 和 MCP Server 插件等基础能力，本课题希望在这些能力之上，补齐面向 AI 与 Agent 流量的统一治理能力。,"1. MCP SDK 与协议版本升级：升级 MCP SDK 和协议兼容层，消除对私有 session 字段的强依赖，补齐 initialize 版本协商、Streamable HTTP、legacy SSE 和 JSON-RPC notification 的协议一致性测试。
+2. MCP Gateway 能力：把 ShenYu 的 MCP Server 能力增强为可治理的 MCP Gateway，支持多 MCP Server 聚合、tools/resources/prompts federation、会话生命周期、工具权限、超时、并发和配额。
+3. 统一 AI/MCP 治理：引入 `AgentTrafficContext`，在 AI 与 MCP 插件间共享身份、租户、策略、审计和观测基础设施，同时保留 LLM token/cost 与 MCP call/concurrency 的不同计量语义。"
+29,264430029,完善 XA 模式多 DB 支持，对齐 Seata Java 实现,进阶,RabbitMQ|Prometheus|Grafana|Docker|Docker Compose,"（1）业界背景XA 模式依赖数据库原生两阶段提交能力。MySQL XA、PostgreSQL Prepared Transaction、Oracle DBMS_XA 及厂商 XA 驱动在生命周期、XID 格式、恢复扫描和错误码方面均不相同，需要可靠的 RM 适配层。
+（2）已有工作Seata Java 已具备普通数据源转 XAConnection 和原生 XADataSource 两条路径。Seata Go 已抽象 XAResourceFactory，完成 MySQL、PostgreSQL 的 Start、End、Prepare、Commit、Rollback、Recover，以及自动提交语句的分支注册流程。
+（3）存在不足Go 驱动注册仍固定为 MySQL/PostgreSQL；MariaDB 没有驱动与 XA 工厂；Oracle 虽有文件和工厂，但所有核心操作尚未实现；Kingbase、Oscar、DM 没有类型、驱动和资源适配。厂商驱动缺少类似 Java 原生 XADataSource 的外部扩展入口。
+（4）希望改进点复用现有 XAResourceFactory，增加公开驱动描述和厂商适配注册能力。必做 MariaDB 与 Oracle：MariaDB复用并校正 MySQL XA 语义；Oracle完成 DBMS_XA 生命周期、XID 转换、恢复和错误分类。Kingbase、Oscar、DM 作为扩展目标。
+（5）最终目标MariaDB 和 Oracle 能完成自动提交与显式事务下的分支注册、一阶段 Prepare、二阶段提交/回滚、故障恢复和连接释放；形成可供其他数据库复用的 XA 适配规范与生命周期契约测试。","1. 输出 Java/Go XA 数据库支持、控制语句、恢复机制和错误语义对比文档。
+2. 实现 XA MariaDB，覆盖 Start、End、Prepare、Commit、Rollback、Recover 及 MariaDB 版本差异。
+3. 实现 XA Oracle，替换现有 TODO ，完成 DBMS_XA 调用、XID 映射、恢复扫描和 Oracle 错误分类。
+4. 提供可复用的厂商 XA 适配入口，并给出 Kingbase、Oscar、DM 的扩展设计或至少一个原型适配
+5. 提供配置、权限说明、示例、故障排查文档和 Apache-2.0 合规 PR"
+34,26c520034,VSAG支持SAQ量化,进阶,AI|Database|Embedded Database,在 RAG、推荐和多模态检索等场景中，高维向量的存储与近似最近邻搜索依赖高效量化编码。现有方法中，RaBitQ 等随机投影量化方法精度较高，但高比特编码的计算复杂度较高；基于 PCA 的降维方法压缩率高，却可能因舍弃低方差维度损失检索精度。SAQ（Segmented Approximate Quantization）通过 PCA 排序保留全局方差结构，再按维度重要性分段并差异化分配比特，以兼顾编码效率与量化精度。其核心包括利用动态规划联合优化分段边界和比特分配，以及通过逐维局部迭代调整码字替代穷举搜索。项目目标是在 VSAG 中实现并集成 SAQ 索引或量化编码能力，验证其在量化误差、编码效率、索引占用和检索召回率上的效果，为高精度、高吞吐的向量检索提供可扩展方案。,"1. 在 VSAG 仓库提交至少 1 个可评审代码 PR，实现 SAQ 编码、训练和检索相关能力，支持 PCA 投影、维度分段、比特分配及码字迭代调整；提供配置项、单元测试和使用说明，代码通过既有编译及相关测试。  
+2. 提供可复现的训练、构建和检索基准脚本、配置及原始结果，至少覆盖 2 个公开或项目已有数据集，并与现有量化方案进行对比。  
+3. 在相同数据集、码长、索引参数和目标召回率下，测量量化误差、训练与编码耗时、索引大小、QPS、P50/P99 延迟和召回率。SAQ 应比对比方案Rabitq在相同bit上召回率有所提升；未达到预期效果时，应提交完整实验数据及原因分析。  
+4. 提交设计说明、实验报告和使用文档，说明分段与比特分配策略、码本调整流程、复杂度分析、异常处理和适用限制，并分析性能热点与优化效果。"
+68,26ab10068,为Nacos运行支持RISC-V64架构，并保留更多架构支持的扩展能力,基础/Basic,RISC-V|Cloud Native,"(1)项目背景： Nacos基于Java语言开发，理论上应该是能够在任意架构的服务器上运行，但对于一些场景下的特殊技术架构要求，导致目前Nacos可能存在对2类本地数据库的依赖： 第一个是rocksdb，另一个derby， 其中第一个是由于使用了raft协议的java实现jraft，利用rocksdb作为raft-log的存储；第二个是对于单机版本Nacos快速启动时不强制依赖一个外部数据库时使用； 这两个依赖若启动时无法支持一些特殊的服务器架构，比如RISC-V64时，会导致Nacos无法启动和使用，不符合Nacos的通用云原生和AI原生的架构设计。
+(2)已有的工作：Nacos最新分支已经尝试对rocksdb进行升级，但还未在RISC-V64架构上进行测试，derby的版本已经支持了RISC-V64。
+(3)当前的不足：首先，目前还未在RISC-V64架构上进行测试，并不确定当前的rocksdb的升级以及启动参数的修改是否已经能够让Nacos支持RISC-V64架构，其次若有其他的一些特殊运行服务器架构，rocksdb和derby是否能够兼容，仍然需要考虑未来的基础拓展能力。
+(4)希望的点：第一，切实测试当前最新版本内容已经能够支持在RISC-V64架构上的运行，若仍然存在运行错误，通过升级rocksdb版本，修改启动参数或其他预设方案，让RISC-V64架构用户能够顺畅稳定的运行Nacos；第二，为更多服务器运行架构进行技术储备，采用自研jraft-log存储方案（如文件系统，或更换对多服务器架构支持更好的kv数据库等）以彻底解决多服务器运行架构不同导致的Nacos不兼容运行的可能性；第三，在当前支持的jdk版本下，尽可能升级derby的依赖版本，降低因derby低版本所支持的服务器运行架构不兼容运行可能性。
+(5)最终实现的目标：1. 让Nacos最新版本能够简单容易地在RISC-V64架构上运行；2. 使用自研jraft-log存储方案作为可选替代，彻底替换rocksdb的方案，解决多服务器运行架构不同导致的Nacos不兼容运行的可能性。","1. 零配置或至多一个配置改动，支持Nacos在RISC-V64架构服务器中运行起来，并通过IT测试
+2. 尽可能升级derby版本，支持Nacos在x64，arm，RISC-V64架构服务器中运行起来，并通过IT测试
+3. 通过自研raft-log存储机制和系统，替代rocksdb，支持Nacos在x64，arm，RISC-V64架构服务器中运行起来，并通过IT测试。"
+67,267180067,基于大模型与 systemd-coredump 的openKylin Linux 用户态崩溃取证与复现工具,进阶,x86|LLM|AIOps,"（1）相关背景
+当前，面向 openKylin 操作系统的用户态程序崩溃取证与自动复现工具尚属空白，社区开发者和系统维护者在崩溃诊断方面缺乏标准化、自动化的辅助手段。Linux用户态 C/C++ 应用出现SIGSEGV、SIGABRT、SIGFPE等异常时，systemd-coredump 可以保存coredump及相关元数据，coredumpctl、GDB等工具可以进一步提取调用栈、寄存器、线程和符号信息。但完成一次可靠的崩溃诊断，通常还需要理解ELF/DWARF、调试符号、源码上下文以及崩溃前后的journal日志，并通过反复实验确认根因。对于桌面应用、系统服务和第三方软件维护者，这类问题取证成本较高，重复问题难以归并，最小复现程序也往往依赖人工经验。大模型具备代码与日志理解能力，但如果缺少标准化证据链、隐私控制和可执行验证，容易产生不可追溯或无法复现的结论。
+（2）已有工作
+systemd-coredump与coredumpctl已提供coredump采集、索引、查询和导出能力；GDB、addr2line、readelf等工具可以分析栈帧、符号和二进制信息；AddressSanitizer等工具也能辅助定位部分内存错误。开源社区已有使用大模型分析日志、调用栈和代码的实践，但这些能力大多以独立工具存在，尚缺少将崩溃证据采集、调用栈归一化、源码检索、AI归因、复现生成和沙箱验证串联起来的通用工作流。openKylin Skills 仓库为系统诊断类 AI 技能提供了可复用的组织与交付形式。
+（3）存在的不足
+● 崩溃证据分散，缺少统一的结构化数据模型。
+● 地址随机化和符号差异导致重复问题难以归并。
+● 缺少调试符号时，工具难以说明结论可信边界。
+● AI 结论常缺少栈帧、日志和源码证据引用。
+● 最小复现代码缺少自动编译执行与相似性验证。
+（4）希望改进的点
+本项目拟构建“崩溃记录选择—证据自动采集—符号与栈帧归一化—崩溃指纹生成—源码和日志检索—大模型根因分析—复现生成—沙箱验证”的完整闭环。系统应从coredumpctl 接收崩溃记录，自动生成结构化证据包，并将同一缺陷在不同地址、不同进程实例中的崩溃归并为稳定指纹；结合项目源码、构建信息及崩溃前后journal日志，由大模型输出按证据支持度排序的根因假设、缺失信息和后续验证步骤；可选生成最小复现程序或测试脚手架，并在容器或受限沙箱中编译执行，通过信号类型、关键栈帧和崩溃指纹判断是否复现成功。所有外发数据默认脱敏，模型不得直接在宿主机执行高权限命令。
+（5）最终项目实现目标
+最终形成一套可在普通x86-64 Linux环境运行的用户态崩溃取证与复现工具，并打包为适用于 openKylin 操作系统的可安装软件包（.deb）基础版本至少支持 C/C++ 用户态程序的 SIGSEGV、SIGABRT 和 SIGFPE三类异常，提供命令行入口、证据采集与脱敏、调用栈归一化、崩溃指纹、源码检索、AI根因分析、复现生成、沙箱验证以及JSON/Markdown报告。项目应提供不少于12个公开故障样例，其中至少10个完成正确的一级错误分类，至少5个生成能够通过验证的复现程序或复现脚手架；须在openKylin x86-64环境完成主要验证，并至少在另一种systemd Linux 发行版上完成兼容性验证。","1. 开发 coredump 证据采集与脱敏模块；
+2. 实现调用栈归一化与崩溃指纹；
+3. 实现源码和 journal 上下文检索；
+4. 开发证据约束的大模型根因分析；
+5. 实现最小复现生成与沙箱验证；
+6. 支持三类信号和十二个故障样例；
+7. 完成两种 x86-64 发行版验证；
+8. 输出 JSON 与 Markdown 诊断报告；
+9. 提交自动化测试、文档及可合入 PR。
+10.软件包交付：将工具打包为适用于 openKylin 的 .deb 软件包，确保可通过 dpkg 方式安装使用。"
+80,2656e0080,为 Sa-Token 框架接入 hutool-json 序列化组件,基础,Spring Boot|Redis,"Sa-Token 是一个一站式 Java 权限认证框架，在数据存取时需要先对数据进行序列化/反序列化操作。
+目前框架接入的 json 序列化组件有：jackson、jackson3、fastjson、fastjson2、fory-json、snack3、snack4，还欠缺对 hutool-json 模块的接入。
+接入 hutool-json 后，可以为开发者提供更多的数据序列化方案，对于深度使用 hutool 工具的开发者来讲，将可以减少其它第三方 json 框架的引入，直接使用 hutool 原生 json 模块进行数据序列化操作。","1. 新增 sa-token-hutool-json 插件模块并完成 Maven 工程配置；
+2. 基于 Hutool JSON 实现 SaJsonTemplate 序列化/反序列化接口；
+3. 实现 SaTokenPlugin SPI 插件，支持框架自动注入 JSON 转换器；
+4. 定制 SaSession 类型转换逻辑，保证 Session 存取数据类型正确；
+5. 覆盖对象、Map、null、SaSession 等场景的单元测试用例；
+6. 在 sa-token-bom 与父模块中完成依赖版本统一管理；
+7. 更新官方文档 json-extend，提供 Maven/Gradle 依赖示例；
+8. 在仓库自带的 sso、oauth2、apikey 相关 demo 示例中测试此插件，无报错，可正常运行；
+9. 提交符合社区规范的 PR，并通过 Mentor Code Review 合并。"
+57,26a190057,面向 RISC-V 的智能体服务聚合和管理平台,进阶,CentOS|Linux|RISC-V|AI,"【相关背景】
+随着大模型、智能体和工具调用技术快速发展，面向知识问答、内容生成、任务规划和业务自动化的智能体应用不断增多。不同智能体通常依赖不同的云端模型接口、离线推理服务和工具协议，服务描述、鉴权方式、调用格式、运行状态及用量数据缺乏统一管理，应用开发者需要重复完成接入和运维工作。与此同时，RISC-V 处理器与国产 AI 加速卡已具备承载云原生业务和人工智能推理任务的基础条件。基于“RISC-V 处理器负责平台业务与服务治理、国产 AI 加速卡负责离线模型推理”的异构分工，建设可实际运行的智能体服务平台，有助于验证全国产硬件支撑复杂人工智能应用的能力，并为自主可控的智能体应用生态提供可复用基础设施。
+【已有工作】
+现有开源技术已经提供 REST 服务框架、容器编排、消息队列、流式计算、关系数据库、缓存、向量检索及可观测性等基础能力，云端模型也普遍提供标准化接口，离线模型可通过推理服务对外提供文本生成、向量化等能力。这些技术能够支持用户认证、服务注册、语义检索、统一调用、用量采集和运行监控等独立功能，为项目建设提供了可组合的技术基础。
+【存在不足】
+现有能力大多以单个组件或单一模型为中心，缺少面向 RISC-V 与国产 AI 加速卡异构平台的完整业务组织。云端模型和离线模型通常由不同接口分别调用，智能体难以根据任务类型、模型能力、服务状态和数据隐私要求选择合适的模型；智能体、模型和工具的元数据分散，缺少统一注册、检索和生命周期管理；模型调用与身份认证、API 密钥、用量统计、费率配置和运行监控相互割裂，难以形成可部署、可演示、可验收的端到端应用。对于云端接口不可用、离线推理异常、调用超时和资源不足等情况，也缺乏统一的状态感知和降级处理机制。
+【希望改进的点】
+本项目将在“RISC-V 处理器＋国产 AI 加速卡”全国产异构硬件环境中，开发智能体服务聚合和管理平台。平台建立统一的智能体、模型与工具服务描述，支持服务注册、分类、上下线、健康检查和语义检索；设计统一调用接口，屏蔽云端模型与离线模型在协议、鉴权和返回格式上的差异；建立模型路由机制，根据任务类型、模型能力、运行状态、响应时延和数据本地化要求选择云端或离线模型，并在服务异常时进行受控切换。平台还将实现用户认证、API 密钥管理、调用链路标识、用量采集、费率配置、实时计费和多维统计，使智能体调用与平台运营形成闭环。系统通过容器化方式组织业务服务，在 RISC-V 节点上运行服务治理和数据处理模块，在国产 AI 加速卡上运行离线模型推理服务，并提供健康检查、日志、指标及自动化验证能力。
+【最终项目目标】
+最终交付一套可在全国产异构硬件上独立部署和运行的智能体服务聚合和管理平台。用户能够注册并检索智能体服务，通过统一接口调用云端模型或离线模型，查看服务状态、调用记录、用量和费用；管理员能够管理服务目录、模型能力、API 密钥、费率和运行状态。项目需完成至少两类智能体业务场景，接入至少一种云端模型服务和一种运行于国产 AI 加速卡的离线模型服务，演示正常路由、模型切换、调用统计和实时计费流程，并形成架构设计、部署指南、接口文档、测试用例及测试报告。项目成果将验证 RISC-V 与国产 AI 加速卡协同支撑智能体业务落地的可行性，为后续扩展更多模型、智能体和工具提供清晰接口。","1. 实现智能体与模型统一服务注册模块；
+2. 实现服务目录和语义检索功能；
+3. 提供云端与离线模型统一调用接口；
+4. 实现基于能力和状态的模型路由；
+5. 支持模型异常检测和受控切换；
+6. 实现用户认证和 API 密钥管理；
+7. 实现调用用量采集和实时计费；
+8. 完成两类智能体业务场景演示；"
+105,26a190105,面向 RISC-V 平台的 Faiss 向量检索 IME 加速与开源集成,进阶,RISC-V|GCC|Database|AI,"向量检索是语义搜索、推荐和检索增强生成等应用的基础能力。Faiss 提供相似度检索与聚类功能，但在 RISC-V 平台上获得有效加速，还需要将距离计算、数据布局和候选处理映射到实际硬件。K3 的矩阵计算扩展（IME）与 RISC-V 向量扩展（RVV）为这类工作提供了可编程的执行资源。
+本项目邀请学生在现有优化原型上完善面向 Faiss 的可复用加速模块。核心范围是 K3 上 IVFFlat 索引的 L2 检索路径，覆盖 INT8 点积、距离恢复、候选处理及 FP32 精化，并补齐构建、测试和基准评测。
+· 团队已开展 K3 平台 IME 点积、数据打包与 RVV 分数恢复等优化，具备可供接手的基础代码和板端实验环境。
+· 已建立基于 Faiss 和 Knowhere 的 IVF 检索实验原型，覆盖候选生成、分数处理和原始 FP32 向量精化。
+· 已积累 SIFT1M、Deep1M 等公开数据集的运行经验，以及查询批量、候选预算、资源绑定和结果校验脚本。
+· 已有工作仍以实验工程为主；本项目重点是模块化、可维护性、正确性和公开复现，而非重复开发现有全部机制。
+· 部分构建依赖和调用接口与实验目录耦合，尚需整理成边界清晰、可独立配置的 Faiss 加速模块。
+· 数据准备、矩阵调用、分数恢复与候选处理存在额外成本，局部内核变快并不必然改善完整检索时间。
+· 需要补齐精度与边界测试，定位重复运行不一致、同分处理、尾块及不支持配置等问题，并提供明确的回退行为。
+· 公开构建说明、自动化测试和统一评测入口还需完善，便于新开发者从干净环境复现结果。
+· 梳理目标 Faiss 版本和依赖，封装已有 IME 能力，提供启用、禁用及不支持配置的检测与通用路径回退。
+· 优化 IVFFlat L2 路径中的数据准备与调用组织，明确 INT8 计算、恢复分数、位置标识和候选接收规则。
+· 选择并完成至少一项可独立验证的 RVV 或数据流优化，保持候选预算和质量目标可配置，保留优化前后对照。
+· 建立组件测试与完整检索评测，分别报告内核耗时、准备成本、请求时间、吞吐、召回和内存占用。
+整理可审阅的 PR、环境与依赖说明、用户示例和复现脚本，形成适合后续社区维护的代码交付。最终项目实现的目标
+交付一套在指定 K3 环境可构建、可切换和可测试的 Faiss IME 加速实现，至少支持 IVFFlat 的 L2 批量检索，并能在不适用 IME 的配置下明确回退。基于公开数据集完成同条件质量与性能比较，说明收益及适用范围，提供源代码、测试、文档和可复现演示。","1. 加速实现与集成补丁：交付模块化 C++ 源码、构建开关、能力检测与回退逻辑，并保留第三方许可。
+2. 可复现构建与示例：提供固定版本依赖、环境准备、构建及一条标准检索运行命令，不依赖历史绝对路径。
+3. 至少一项优化：在已有实现基础上改进 RVV 处理、数据组织或调用开销，提交前后对照及作用解释。
+4. 自动化测试：覆盖距离恢复、候选身份与同分、尾块、批量查询和回退，包含端到端质量检查。
+5. 基准评测报告：至少两个公开数据集、三种查询批量；每个正式配置至少五个独立进程重复，保存原值与统计脚本。
+6. 文档与演示：提交模块与接口说明、用户指南、测试报告、项目总结和可运行演示，形成便于评审的 PR。"
+30,267bf0030,实现 AReno 原生异步策略训练器,进阶/Advanced,AI|Deep Learning|GPT|PyTorch,"背景
+AReno 当前的 GRPO/GSPO 实现共用 PolicyOnlyTrainer，每个 step 按顺序执行：
+rollout 生成 n_samples completions 或 agentic trajectories
+reward function 评分
+计算 group-relative advantages
+构造 TrainSequence
+调用 backend train 执行 optimizer step
+这个设计符合 AReno 的 single-node、self-contained 定位，容易理解和调试。但在下面这些场景中，同步 loop 会让 GPU 或 Python Runtime 出现明显等待：
+长输出 RLVR：max_new_tokens 较大，rollout 时间远高于 train 时间
+Agentic RL：工具调用、环境交互、sandbox 操作、reward 计算可能成为瓶颈
+单机多 GPU：有机会将 rollout engine 和 train engine 分配到不同设备组，形成本地异步流水线
+大 n_samples：每个 prompt 需要采样多条 completion，rollout 阶段更容易成为端到端 step time 的主导项
+基于对业界其他开源后训练框架的调研分析，我们充分看到了异步 GRPO 的价值：通过后台 rollout worker、样本队列、staleness 控制和周期性权重同步，让 rollout 和 train 重叠执行。AReno 可以借鉴这一类系统思想，但需要保持 AReno-native：不依赖 vLLM/SGLang 等外部推理后端，不破坏本地一体化训练体验。
+目标
+实现 AReno-native async policy trainer，用于验证 rollout/train pipeline 并发是否能提升单机多 GPU 上的 RL 训练吞吐。该能力应优先作为 experimental feature 提供，例如：
+新增 areno.experimental.async_policy
+注册实验性算法入口，例如 async-grpo / async-gspo
+或提供 experimental trainer class，供 CLI/SDK 后续接入","1. 设计并实现 experimental async policy trainer
+2. 实现 rollout worker 与 train loop 的生命周期管理
+3. 实现 AReno-native 权重同步方案
+4. 新增最小 smoke recipe，说明如何在单机多 GPU 上试跑 experimental async GRPO
+5.新增 bounded queue 配置"
+35,26c520035,Vsag的lite版本的实现和优化,进阶,AI|Embedded Database|Database,"VSAG 面向高性能、通用的向量检索场景，具备较完整的索引、持久化和扩展能力；但在端侧 RAG、本地小知识库、移动设备及嵌入式环境中，数据规模有限，完整功能可能带来较大的包体、启动和内存开销。当前缺少一个面向轻量部署场景、兼顾基本向量增删改查能力的精简版本。
+本项目拟基于 VSAG 现有代码设计并实现 VSAG Lite，裁剪非必要模块，选择适合小规模数据的索引和数据组织方式，降低二进制包体、索引加载时间及运行时内存占用。项目需要解决删除和更新导致的内存碎片、索引文件快速加载和减少数据拷贝等问题，并尽可能兼容现有 VSAG API，降低用户迁移成本。最终形成可落地的 VSAG Lite 方案，并通过包体大小、加载速度、内存占用、增删改查性能和召回率等指标验证效果。","1. 在 VSAG 仓库提交至少 1 个可评审代码 PR，实现可独立构建或按配置启用的 VSAG Lite，支持向量新增、删除、更新、查询及索引持久化和加载；提供配置项、单元测试和使用说明，代码通过既有编译及相关测试。  
+2. 提供 Lite 架构设计，明确保留功能、裁剪模块、索引选择、数据布局、内存管理及与现有 API 的兼容范围。  
+3. 提供可复现的基准脚本、配置和原始结果，至少覆盖 2 个小规模数据集或数据规模配置，测量二进制包体、索引文件大小、冷启动或加载耗时、峰值内存、增删改查吞吐、P50/P99 延迟和召回率。  
+4. 相比完整 VSAG 的对应配置，Lite 应在包体、加载时间或内存占用至少一项上有明确优化，同时保持基本功能正确和检索效果稳定；提交实验报告、限制说明及性能分析。"
+65,2603c0065, RISC-V 架构固件漏洞挖掘与修复,进阶,RISC-V,"RISC-V SBI 固件运行在最高特权级，负责系统启动、异常与中断处理以及硬件资源管理，其实现缺陷可能影响整个系统软件栈的安全性。目前在 RISC-V SBI 固件层，由于大模型本身的局限性，代码漏洞、缺陷挖掘的误报严重，尚未对于 RISC-V SBI 尚未形成对应的漏洞、缺陷挖掘与修复工具。
+为解决上述问题，本项目拟采用模糊测试与大模型结合的方法，针对各类 SBI 固件，从规范层、代码层和接口层多个角度进行探索，挖掘漏洞、缺陷，并在验证成功后具备高质量代码修复能力。项目的最终目标是完成通用的 SBI 固件漏洞挖掘与修复工具，并挖掘出非公开的漏洞与缺陷，为 SBI 安全提供坚实的开源贡献。","1. 项目代码：完成  RISC-V 架构固件漏洞挖掘与修复工具原型研制
+  1.1：高质量、可维护性好的工具代码
+  1.2：相关架构设计与测试文档
+2. 漏洞/缺陷成果：通过工具发现 OpenSBI 等项目中非重复缺陷/漏洞
+  2.1：非重复缺陷/漏洞不少于约 10 个
+  2.2：缺陷/漏洞需提交 patch 到对应项目，并推动相关 patch 合并
+3. 技术文档：提交架构设计文档、模块与接口说明、构建运行说明及测试说明"
+25,2698a0025,KubeEdge-Ianvs 云边 AI Infra 故障修复智能体基准 ,进阶/Advanced,AI|LLM,随着大模型推理服务逐渐部署到云端和边缘节点，AI 基础设施故障也从普通应用错误扩展到模型加载失败、GPU 资源不足、容器配置错误、模型文件损坏、异构镜像不兼容和云边版本不一致等问题。这类故障涉及模型、推理框架、容器平台和云边网络等多个层次，依靠人工关联日志、指标和配置进行排查，往往需要较长时间。现有运维智能体和评测框架主要面向通用云环境，难以验证智能体能否修复云边 AI 推理服务，并保证修复后的模型正确性和服务性能。因此，本项目拟在 KubeEdge-Ianvs 中构建云边 AI Infra 故障修复智能体基准，提供可复现的故障注入、智能体诊断与修复、安全审批、结果验证和失败回滚能力，评测智能体在真实故障场景下的修复成功率、处理时延和操作安全性。,"1. 在 Ianvs 中实现 Python 评测代码框架及 CLI 脚本，包括场景运行、智能体接入和结果评测模块，无需开发独立平台。
+2. 构建不少于 5 个故障场景，覆盖服务配置、模型制品、异构环境和云边状态一致性 4 类故障。
+3. 每个场景重复运行 3 次，故障注入、环境清理和失败回滚的执行成功率均达到 100%。
+4. 在固定模型和配置下，参考智能体平均修复成功率及根因定位准确率均不低于 60%，越权操作次数为 0。
+5. 从修复率、根因定位、修复时间、工具效率、操作安全和推理 SLO 六个维度生成 CSV、JSON 及 Ianvs 排行报告。"
+84,2662f0084,Apache ShenYu 灰度发布与流量分区能力增强,进阶/Advanced,Spring Boot,各位关注云原生网关、流量治理和开源基础设施的同学们：Apache ShenYu 是一个高性能、可扩展的 API 网关项目。它已经具备丰富的插件体系、选择器与规则匹配能力、健康检查能力，以及 random、roundRobin、hash、leastActive、p2c、shortestResponse 等负载均衡策略。在实际生产环境中，应用发布通常不会一次性把所有流量切到新版本，而是先对少量用户、特定租户、特定 Header/Cookie、指定 IP 段或固定比例流量进行灰度验证。网关位于入口流量路径上，非常适合承担灰度发布的统一治理能力。本课题希望在 Apache ShenYu 的现有 Divide 插件与负载均衡体系上，设计并实现一套独立、可验证、可渐进落地的灰度发布与流量分区能力，让 ShenYu 能够更好地支持生产环境中的 canary 发布、版本分区、快速回滚和灰度观测。,"1. 配置模型与兼容解析
+
+   - 在 Divide rule handle 中增加 canary 配置模型。
+   - 定义 `enabled`、`conditions`、`matchMode`、`percentage`、`stickyKey`、`canaryLabels`、`stableLabels`、`fallbackPolicy`。
+   - 在 upstream props 解析中支持 labels。
+   - 兼容 legacy `gray=true/false`。
+   - 在未配置新 canary rule 时保留 legacy gray 独占池行为。
+   - 使用结构化 JSON Map 解析 nested labels，并兼容旧 `Properties` 标量字段。
+   - 增加 DTO 单元测试和 JSON 序列化测试。
+2. 灰度分区决策
+
+   - 新增 canary decision 组件。
+   - 复用现有 ConditionData、MatchStrategyFactory 或等价能力完成条件匹配。
+   - 实现一致性哈希百分比判定。
+   - 将分区结果写入 exchange attributes。
+   - 确保同一次请求重试时不重新计算分区。
+   - 使用固定 exchange attribute key `SHENYU_CANARY_PARTITION` 保存 `stable` 或 `canary`；灰度 hash 与分区内 hash load balancer 分别计算，不复用或覆盖彼此的 attribute。
+3. Divide 插件集成
+
+   - 在 `DividePlugin` 中接入分区决策。
+   - 根据 labels 过滤 healthy upstream。
+   - 分区内继续调用 `LoadbalancerUtils.getForExchange(...)`。
+   - 处理 canary 池为空、stable 池为空、fallback/reject 策略。
+   - 保持 `specify-domain` 优先级。
+4. Admin 配置与同步
+
+   - 在 Admin 侧补齐 rule handle 的灰度配置录入与展示。
+   - 在 upstream 配置侧支持 labels 输入。
+   - 保持已有 `gray` 配置可读，避免历史数据不可用。
+   - 第一阶段不新增大范围 DB 列，优先使用已有扩展字段。
+5. 指标与可观测性
+
+   - 记录 stable/canary 分区维度的请求量。
+   - 记录分区维度的错误量和延迟。
+   - 指标标签需要控制基数，避免把用户 ID、请求 ID 等高基数字段写入 metrics。
+   - 日志中可记录 selector、rule、partition、fallback reason，但不记录敏感 Header/Cookie 值。
+   - MVP 指标固定为 `shenyu_canary_requests_total{selector,rule,partition,outcome}`、`shenyu_canary_fallback_total{selector,rule,reason}` 和 `shenyu_canary_decision_duration_seconds{selector,rule}`；禁止加入 sticky key 或用户标识。
+6. 测试与文档
+
+   - 增加单元测试、插件集成测试和 e2e 测试。
+   - 编写使用文档和迁移说明。
+   - 补充 #6317 差异说明，方便社区评审新方案边界。"
+4,267bf0004,为 AReno 适配一个新的小模型：实现加载、推理、训练与保存流程,进阶/Advanced,AI|LLM,"AReno 是一个面向大模型后训练的开源框架，项目希望把训练框架、推理引擎放在同一套基础设施中，实现训推一体，降低开发者搭建 SFT、PPO、GRPO/GSPO 等训练任务的成本。
+在 AReno 中，一个模型不仅需要能被加载起来，还需要能在多个场景中稳定工作：
+在线 serve：用户通过 OpenAI-compatible API 调用模型生成文本；
+rollout：训练过程中批量生成回答，用于计算奖励；
+logprob 计算：PPO/GRPO/GSPO 等算法需要对回答重新打分；
+train：模型需要支持前向、反向和参数更新；
+save/load：训练后的 checkpoint 需要能保存，并再次加载用于推理或继续训练。
+当前 AReno 已经支持若干模型结构，但模型生态变化很快，仍有很多小模型尚未支持。小模型参数规模较小，调试成本较低，可以在单卡或较小 GPU 环境中完成完整验证，同时又能覆盖模型适配中的关键工作。
+本项目希望学生选择一个 AReno 当前尚未支持的小模型，将其接入 AReno 的模型系统。
+项目的重点是打通真实可用的闭环：
+能从 Hugging Face 格式的 checkpoint 读取配置和权重；
+能正确执行文本生成；
+能在 AReno 的 serve 命令中提供接口；
+能参与训练流程；
+能保存训练后的 checkpoint；
+保存后的 checkpoint 能再次加载并推理。
+项目完成后，AReno 应新增一个真实可用的模型适配案例。","1. 选择并确认目标模型
+2. 配置解析
+3. 模型结构实现
+  3.1. 实现时应尽量复用 AReno 已有层
+4. 权重加载
+5. 推理支持
+6. 训练支持
+7. Checkpoint 保存与再次加载
+8. 测试和文档
+  8.1. 完整的测试
+  8.2. 文档"
+45,269840045,星绽 RISC-V KVM 硬件虚拟化支持,进阶,KVM|Virtualization|RISC-V,星绽（Asterinas）是一款面向 Linux 兼容性的 Rust 操作系统内核，当前正在建设基于 x86 VMX 的硬件虚拟化能力。本项目将在既有虚拟化框架基础上，适配 RISC-V Hypervisor Extension（H 扩展），实现 RISC-V 架构下的 KVM Host 能力。项目期望支持用户态 VMM（如 QEMU）通过标准 Linux KVM API 创建、配置、运行和销毁 RISC-V 虚拟机；内核负责完成 vCPU 创建与调度、客户机内存映射、Guest/Host 切换、虚拟中断等核心机制，并处理 RISC-V 虚拟化相关的体系结构状态。最终应能够使用 QEMU 启动一个可工作的 RISC-V Linux Guest。,"1. 完成 RISC-V H 扩展相关的 Host 初始化、能力探测和虚拟化状态管理。
+2. 在星绽中实现 RISC-V KVM 所需的核心接口，支持 QEMU 通过 `/dev/kvm` 完成虚拟机与 vCPU 的创建、配置、运行和销毁。复用与现有 x86 KVM 框架可复用部分的抽象，避免无必要的重复实现。
+3. 支持至少 1 个 vCPU、客户机物理内存映射、Guest/Host 上下文切换及必要的虚拟中断处理。
+4. 提供可重复运行的测试或示例脚本，使用 QEMU 启动 RISC-V Linux Guest，并验证 Guest 能够完成启动并执行基本命令。
+5. 提交实现代码、测试代码、使用文档和设计说明。"
+14,26c520014,VSAG支持动态搜索能力,进阶,AI|Database|Embedded Database,"背景：
+在 HNSW 等向量图索引中，efSearch 决定搜索宽度，是影响召回率、查询延迟和计算成本的关键参数。现有系统通常为全部查询使用固定 efSearch，但不同查询的搜索难度存在差异：简单查询使用较大 efSearch 会产生过度搜索，增加距离计算和节点访问；困难查询使用较小 efSearch 则会造成召回不足。固定参数难以同时平衡召回率、平均延迟、尾延迟和资源消耗。
+任务目标：
+在 VSAG 现有 HGraph 检索实现基础上，设计并实现自适应 efSearch 机制。该机制应根据查询特征、搜索过程中的候选集状态或目标召回率，动态决定初始搜索宽度或提前终止/扩展搜索。优化目标是在相同目标召回率下减少搜索开销，并保持稳定的尾延迟。
+主要工作：
+1. 阅读 VSAG 的 HGraph 构建与检索代码，梳理固定 efSearch 的配置、候选队列维护、距离计算和停止条件。
+2. 调研并复现或借鉴自适应搜索相关方法，包括 Distribution-Aware Exploration for Adaptive HNSW Search 和 DARTH: Declarative Recall Through Early Termination for Approximate Nearest Neighbor Search。
+3. 建立固定 efSearch 基线：在每个数据集上调参达到预设目标召回率，并记录 QPS、平均延迟、P99 延迟、距离计算次数及节点访问数。
+4. 设计和实现至少一种自适应 efSearch 策略，并提供可配置开关和合理的默认参数；应覆盖查询难度估计、搜索宽度调整或提前终止策略中的至少一项。
+5. 在至少两个公开或项目已有数据集上，比较固定 efSearch 与自适应方案在不同目标召回率、不同 k 值和不同并发度下的结果，分析适用条件和局限性。
+周期：
+3 个月，包括论文与代码调研、方案实现、调参评测、文档和报告整理。","1. 在 VSAG 仓库提交至少 1 个可评审的代码 PR，实现可配置的自适应 efSearch 策略，包含必要的单元测试、接口说明和基准测试；代码应通过项目既有编译及测试检查。
+2. 提供固定 efSearch 基线和自适应方案的可复现实验脚本、配置与使用说明。在至少 2 个公开或项目已有数据集上，覆盖不少于 3 个目标召回率、k=10 和 k=100，以及单线程和多线程场景。
+3. 固定 efSearch 基线须先校准至目标召回率；在召回率相对基线下降不超过 0.5 个百分点的前提下，自适应方案在至少 3～5 个数据集、多个目标召回率下实现平均延迟或 P99 延迟降低不少于 10%，或 QPS 提升不少于 10%。
+4. 提交实验报告和最佳实践文档，包含数据集、硬件与软件环境、参数、QPS、平均/P99 延迟、召回率、距离计算或节点访问数、对比图表、失败案例及适用边界。"
+40,26a190040,面向 RISC-V 的 oneDNN RVV JIT 算子优化,进阶/Advanced,PyTorch|RISC-V,"（1）相关背景
+oneDNN 是面向深度学习应用的高性能算子库，目前已实验性支持 RISC-V RV64 平台。RISC-V Vector Extension（RVV）采用向量长度无关的编程模型，为不同向量长度的处理器提供了统一的向量化基础。当前 oneDNN 对 RISC-V 的支持仍处于持续完善阶段。
+（2）已有的工作
+oneDNN 已利用 RVV 对 convolution、matmul、pooling、softmax、normalization、eltwise 等多类算子进行优化，并逐步支持 f32、f16 和 bf16 等数据类型。现有 RV64 后端也在持续推进 JIT 向量内核及相关性能优化。
+（3）存在的不足
+1. 不同算子的 f16、bf16 等低精度及混合精度支持仍不均衡；
+2. 面向训练场景的反向传播算子仍有补齐和优化空间；
+3. 部分实现尚未充分利用不同硬件 VLEN 带来的性能潜力；
+4. RISC-V CI 的功能、性能及真实硬件验证仍需进一步完善；
+5. 算子优化主要依赖实机测试，缺少结合体系结构模拟的性能机理分析。
+（4）希望改进的点
+本项目从以下五个任务方向中选择至少三个完成：
+1. 改善混合精度支持。 扩展或优化 f16、bf16 与 f32 累加等计算路径，完善数据转换、累加精度及测试覆盖；
+2. 改善反向传播支持。 补齐或优化典型算子的 backward data、backward weights 等训练计算路径；
+3. 实现 VLEN 感知优化。 根据 VLEN、SEW、LMUL 及算子 shape 动态选择 blocking、循环展开、寄存器使用和 tail 策略，在保持向量长度无关执行的同时提升硬件利用率；
+4. 优化 RISC-V CI 流程。 完善构建、benchdnn 正确性测试及回归验证流程，提高 RISC-V 后端的自动化测试覆盖；
+5. 利用体系结构模拟指导优化。 基于体系结构模拟器分析 VLEN、Cache、访存带宽及指令执行特征对算子性能的影响，并将分析结论用于实际算子优化。
+（5）最终项目实现的目标
+完成上述五项任务中的至少三项，并在 oneDNN RISC-V 后端完成不少于三个算子的代码级优化或能力增强。至少一个算子应在不少于 10 组覆盖常见真实 DNN 工作负载的测试用例上，相对于项目基线达到不低于 1.10× 的几何平均加速比。项目最终向 oneDNN 上游贡献不少于三个 Pull Request，并全部被上游合并。","1.完成五项任务目标中的至少三项，并提交对应代码、测试或分析成果；
+2. 完成不少于三个 oneDNN 算子的代码级优化或能力增强；
+3. 为修改的算子补充或完善 benchdnn 功能及回归测试；
+4. 至少一个算子覆盖不少于 10 组真实 DNN 代表性测试用例；
+5. 相对固定 baseline，该算子测试集几何平均加速比不低于 1.10×；"
+61,265650061,为 Moonyacc 添加“代码生成（code）”后端,进阶/Advanced,Programming Language,"Moonyacc 是一个 LR(1) 解析器生成器。目前，它支持通过默认后端（基于解析表的方式）生成 MoonBit 解析器。
+本项目旨在为 Moonyacc 新增一个“代码（code）”后端，使其能够直接生成 MoonBit 编写的递归上升解析器代码，而不再采用基于解析表的实现方式。这有望提高解析效率，并带来更好的性能。该后端通过生成更高效、更易于底层编译器优化的 MoonBit 控制流代码，也为解析器在 RISC-V 等不同体系架构上的高性能运行提供了进一步优化的空间。
+FYI
+- https://www.abubalay.com/blog/2018/04/08/recursive-ascent
+- https://gitlab.inria.fr/fpottier/menhir/-/blob/master/src/StackLang/StackLangTransform.mli?ref_type=heads","1. A ""code-backend"" branch for Moonyacc, include the implementation and documentation and tests
+2.A detailed report on performance comparisons with the existing table-based backend, and performance comparisons with menhir's code backend
+3. ""moonbitlang/parser"" should work with the new backend"
+17,26f420017,构建Agent的可溯源的数据分析报告能力,进阶,AI|LLM|Database,"数据分析报告不仅需要展示数字、图表和结论，还需要说明每个数字来自哪条 SQL、每张图基于哪个查询结果或 Python 计算、分析结论使用了哪些证据，以及数据发生变化后能否重新生成。DB-GPT 目前已经具备数据查询、Python 分析、图表生成和报告输出能力，但现有结果主要以一次性回答或相对松散的分析产物呈现，报告内容与 SQL、计算过程、数据源及中间产物之间尚未形成稳定的结构化关联，因此难以验证、刷新、复用和长期保存。
+本项目计划设计统一的 Report schema，将报告组织为章节、指标块、图表块、洞察块和文本说明块，并建立报告内容与实际分析产物之间的绑定关系，包括 SQL 结果与指标块、Python 结果与洞察块、图表产物与图表块、分析过程与报告章节之间的关联。系统还需要保存报告依赖的数据源、查询及计算步骤，在数据变化后重新执行相关任务，自动更新数字、图表和分析结论；同时支持 Markdown 导出、HTML 预览、图表嵌入以及证据链展开查看。
+最终应实现一套可信、可追踪、可刷新、可复用的数据分析报告生成系统，包括报告 schema、报告块组合机制、SQL/Python/图表/洞察证据链、报告刷新能力和前端预览组件。","1. 完整的项目模块代码以及详细的功能设计方案文档
+2. 实现 SQL、Python 与图表证据链功能
+3. 相关功能的演示案例以及对应的文档或者宣传视频"
+82,26ab10082,构建 Nacos Agentic Resource Hub，支持跨 Namespace 的资源共享、发现与复用,进阶/Advanced,AI,"背景
+Nacos AI Registry 已支持 MCP Server、Agent、Prompt、Skill、AgentSpec 等多类 Agentic Resource，并提供 Namespace 隔离、版本管理、生命周期管理和可见性控制等基础能力。
+随着 Agentic Resource 数量不断增加，跨 Namespace 的共享和复用需求逐渐突出。现有可见性能力主要解决资源的访问范围问题，尚未形成统一的全局共享入口：资源所有者难以将经过验证的稳定版本便捷地分享给其他用户，资源使用者也缺少集中发现、查看和复用优质资源的方式。
+本课题希望建设以共享为核心的 Nacos Agentic Resource Hub。资源所有者可以将已发布版本共享至全局目录，其他用户可以统一发现和使用这些资源，并将其导入自己的 Namespace；具备相应权限时，也可以在同一 Nacos 集群内直接完成 Namespace 之间的资源复制。整个过程需要妥善处理权限、版本、来源追溯、冲突检查和生命周期约束，同时为后续新增 Agentic Resource 类型保留扩展能力。
+目标
+建设 Nacos Agentic Resource Hub，为 MCP Server、Agent、Prompt、Skill、AgentSpec 提供统一的共享与发现入口。
+支持用户将共享资源导入自己的 Namespace，并在具备相应权限时进行同集群跨 Namespace 复制。
+完善共享过程中的权限控制、版本管理、来源追溯及生命周期约束。
+保证能力可扩展且向后兼容，支持后续接入新的 Agentic Resource 类型。","1. Agentic Resource Hub
+  1.1. 支持 MCP Server、Agent、Prompt、Skill、AgentSpec 的统一共享与取消共享。
+  1.2. 仅允许共享已发布的明确版本，并支持调整当前共享版本。
+  1.3. 提供全局共享目录，支持资源浏览、搜索、筛选、详情查看和内容获取。
+  1.4. 保证 Namespace 隔离和资源可见性边界，避免私有资源或无权访问的信息泄露。
+  1.5. 正确处理源资源下线、删除、版本变化等场景，保证共享状态与资源生命周期一致。
+2. 跨 Namespace 资源复用
+  2.1. 支持将共享资源导入有写权限的目标 Namespace，并生成可独立编辑、评审和发布的资源草稿。
+  2.2. 保留来源资源及版本信息，便于后续追溯；导入后的资源拥有独立生命周期，不与来源自动同步。
+  2.3. 支持在具备源 Namespace 读取权限和目标 Namespace 写入权限时，直接进行同集群跨 Namespace 复制。
+  2.4. 在执行导入或复制前完成权限、名称、版本及依赖冲突检查，并提供明确的处理结果。
+3. 产品入口与扩展能力
+  3.1. 在 Nacos Console 中提供 Agentic Resource Hub 入口，以及共享、取消共享、导入和复制等操作。
+  3.2. 为 Java Maintainer Client 和 Nacos CLI 提供相应能力，满足自动化和批量使用场景。
+  3.3. 形成统一、可扩展的资源接入方式，使新增 Agentic Resource 类型能够复用共享、发现和导入流程。
+  3.4. 保持现有 AI Registry 管理和访问方式兼容，未启用共享能力时不影响原有行为。
+4. 测试与文档
+  4.1. 补充必要的单元测试、API 集成测试、客户端测试和端到端场景验证。
+  4.2. 覆盖五类 Agentic Resource 的共享、发现、导入、复制、权限校验和异常场景。
+  4.3. 提供用户文档、接口文档、扩展说明、示例资源及可重复执行的演示流程。
+  4.4. 确保所有代码通过 Nacos 的代码检查、单元测试及相关集成测试。"
+77,2603c0077,面向 RustSBI 的 Agent Infra,基础/Basic,AI,"当前 AI vibe-coding 生成代码的速度大大增加，但在基础软件领域，AI 生成的代码质量良莠不齐，很难达到社区贡献的代码质量水准。除此之外，传统的 coding 急需一种新的 infra 设施来适应这些变化，尤其是面向 RISC-V 的世界。
+我们需要去构建和完善一套面向 RustSBI 固件的 agent infra，承担对 CI/CD 的改进，实现代码 review，并对整个 RustSBI 的基础设施进行加固与改进：
+• 自动化进行 PR 的测试审核与发版验证，将发布相关的问题自动构建、提交 issue 并给出修复方案
+• 分析 RustSBI 依赖的上游特性，及时更新 report 给社区的核心与活跃贡献者
+• 提供一套基于 agent 的测试框架方案，对代码进行更全面的测试
+目前 RustSBI 已经提供了一些 skill 实现了部分功能，但还没有一整套体系化的 infra。我们希望改进的核心，就是把 RustSBI 开发过程中的关键环节全部引入 agent 实行加固和完善。
+最终该项目实现的目标：
+1. 完善 CI/CD 基础设施，在关键环节引入 agent 进行优化。
+2. 为整个开发流程给仓库引入一系列 skill，包括代码 review、代码编译、代码调试、提交补丁、提交 commit 和提交 PR，提供统一的规范范式。
+3. 本地开发时，能够按照 RustSBI 的设计文档和开发者文档 guideline 生成相关的补丁草稿。
+4. 打通整套 CI 和 GitHub 的集成，对发现的问题自动提交 issue，甚至针对一些重复体力劳动自动生成相关 PR（尤其是和 RISC-V 相关的部分，因为 RustSBI 是面向 RISC-V 的固件）。","1. 完善 CI/CD 基础设施，在关键环节引入 agent 进行优化。
+2. 为整个开发流程给仓库引入一系列 skill，包括代码 review、代码编译、代码调试、提交补丁、提交 commit 和提交 PR，提供统一的规范范式。
+3. 本地开发时，能够按照 RustSBI 的设计文档和开发者文档 guideline 生成相关的补丁草稿。
+4. 打通整套 CI 和 GitHub 的集成，对发现的问题自动提交 issue，甚至针对一些重复体力劳动自动生成相关 PR（尤其是和 RISC-V 相关的部分，因为 RustSBI 是面向 RISC-V 的固件）。"
+16,26f420016,基于Agent实现财报采集分析与可追溯研究分析,进阶,AI|LLM|Database,"企业财报和行业研究通常需要从年报、季报、公告、网页表格及公开数据文件中发现资料，抽取关键财务指标，并开展跨年度、跨公司的对比分析。DB-GPT 已具备 ReAct 数据助理、自然语言到 SQL、Python 沙箱执行、文件与数据库联合分析、图表及报告生成等能力，但尚缺少将外部公开资料发现、内容解析、数据结构化、分析计算和来源追踪连接起来的完整链路。仅使用大模型总结网页内容难以保证结论可信、数据正确等能力，而仅导入整理好的数据文件又无法满足真实的公开资料研究需求。
+本项目计划为 DB-GPT 构建公开财报采集与可追溯研究分析能力：支持接入可配置的搜索工具或搜索 API，发现公司年报、季报、公告、财务数据页面以及公开 CSV、Excel 文件；支持抓取并解析 HTML、网页表格和 PDF 财报；结构化抽取营收、毛利、净利润、毛利率、净利率、经营现金流、分业务收入及分地区收入等指标；为每项数据记录来源 URL、文件、页码、表格名称和抽取时间；通过 SQL 或 Python 完成年度趋势、公司对比、同比或环比、业务结构及盈利能力分析，并且搜索的财报可以联合本地上传的文件共同分析。
+最终应形成一条“公开资料发现—结合本地上传文件—资料解析—指标抽取—来源记录—数据分析—图表生成—引用报告”的完整链路，生成包含摘要、关键指标、趋势图、对比分析、风险提示和数据引用的可追溯研究报告。","1. 提供单公司财报分析和多公司财务对比分析两个可演示案例。
+2. 完整的项目代码以及详细的功能设计方案文档，功能的演示宣传文档或视频"
+44,269840044,完善 Asterinas RISC-V 标准启动链：U-Boot 兼容与 Milk-V Megrez 真机验证,进阶,RISC-V,Asterinas 是一个使用 Rust 编写、采用 framekernel 架构的通用操作系统内核。本项目面向 Asterinas 在真实 RISC-V 开发板上的启动需求，完善从内核构建、标准启动镜像生成，到 OpenSBI、U-Boot、设备树和用户态初始化的完整启动链。项目将围绕 RISC-V 标准启动镜像、OpenSBI、U-Boot 和设备树启动协议开展开发，使 Asterinas 的构建工具 OSDK 能够生成可由 U-Boot `booti` 命令加载的标准 RISC-V Image，并正确处理内核入口、物理加载布局、设备树、启动参数及 initramfs 等启动信息。生成的启动镜像应保持平台无关，不在镜像生成逻辑中写入开发板专用的内存地址、内存容量或设备树信息。在验证方面，项目将建立可重复执行的 OpenSBI → U-Boot → Asterinas → BusyBox 用户态测试链路，并以 Milk-V Megrez 为主要真机验证平台。最终预期 Asterinas 能够通过标准 U-Boot 流程稳定启动、进入串口 BusyBox 用户态并执行指定测试命令，同时形成可复现的构建、部署、自动化测试和启动调试文档。,"1. OSDK 能够生成符合 RISC-V Image v0.2 规范的未压缩内核镜像
+  1.1：镜像包含有效的 64 字节 RISC-V Image 头；
+  1.2：`image_size` 与实际镜像范围一致；
+  1.3：镜像可被 U-Boot `booti` 接受；
+  1.4：镜像生成过程不依赖开发板专用的内存地址或设备树。
+2. 完成镜像生成与校验的自动化测试
+  2.1：ELF 架构和位数检查；
+  2.2：可加载段展开、地址间隙及零填充；
+  2.3：段重叠、长度错误和地址溢出；
+  2.4：Image 头魔数、版本、入口和镜像大小错误。
+3. 建立可重复执行的 QEMU 启动测试，完整经过OpenSBI → U-Boot → Asterinas → initramfs/PID 1，并通过确定性的用户态输出或退出状态判定测试结果。
+4. RISC-V 启动路径能够从固件传递的 DTB 中获取内存、initramfs、内核命令行和串口控制台信息，并能够按设备树描述初始化启动所需的串口设备；平台无关代码不得包含 Megrez 专用的固定物理地址。
+5. 使用由 OSDK 生成的同一内核镜像在 Milk-V Megrez 上完成不少于 3 次独立启动，均通过 U-Boot `booti` 进入串口 BusyBox 用户态，并成功执行 `echo OSPP_RISCV_BOOT_OK`，在串口日志中产生唯一成功标记。
+6. 保持 Asterinas 的 x86-64、RISC-V QEMU 和 LoongArch 构建、启动行为不受影响，并通过项目要求的格式化、静态检查和相关回归测试。
+7. 完成以下文档
+  7.1：RISC-V SBI/FDT 启动契约；
+  7.2：标准 Image 构建和格式说明；
+  7.3：QEMU U-Boot 测试方法；
+  7.4：Milk-V Megrez 部署与启动步骤；
+  7.5：常见启动故障及分层定位方法。"
+86,261920086,面向 RISC-V 容器启动加速的 EROFS 热文件布局优化,进阶/Advanced,Linux|RISC-V|Programming Language|GCC|GNU,"（1）相关背景
+EROFS 是 Linux 主线只读文件系统，广泛用于容器镜像层、发行版 rootfs 和 Android 系统分区。RISC-V 开发板与边缘节点多用 microSD/eMMC，随机读差；容器冷启动要在短时间内首次打开解释器、动态链接器、libc 和入口二进制，这些文件在镜像里物理交错时，启动路径会被随机 I/O 拉长。社区需要在 mkfs.erofs 制镜阶段按热度重排物理布局，使 OCI/容器镜像和 rootfs 的热文件集中，降低 RISC-V 启动路径上的随机 I/O。
+（2）已有工作
+erofs-utils 已提供mkfs.erofs，支持本地目录、tar、OCI 等源，以及透明压缩、fragment packing、跨文件 dedupe。dump.erofs 可分析镜像元数据。Linux RISC-V 内核已支持挂载 EROFS。现有制镜按源树遍历顺序落盘，没有按文件热度控制物理位置的机制。容器侧可将 OCI 镜像交给 mkfs.erofs --oci 做成 EROFS 层，但布局仍与启动访问顺序无关。
+（3）存在的不足
+无法指定启动关键文件优先写入镜像前部，热冷数据在物理上交错。fragment/dedupe 会进一步打散热文件，增加 RISC-V 设备上的随机读。缺少从启动访问序列生成热文件列表的方法，也缺少核对热区范围的工具。没有面向 RISC-V 的热文件布局测试，也没有 riscv64 上容器首次启动 / 文件首访的对比数据。
+（4）希望改进的点
+为 mkfs.erofs 增加 --hot-file-list：按列表顺序给路径赋热度，热常规文件先于冷文件落盘且保持压缩，祖先目录用于遍历加速，热文件不参与 fragment packing 和跨文件 dedupe。支持本地目录、tar full、OCI full，使容器镜像与 rootfs 走同一套制镜选项。增加从 RISC-V 启动 trace 生成列表的工具，并让 dump.erofs 输出热区起止块/偏移。补齐回归测试、man page、RISC-V 上OCI/rootfs制作镜像示例，以及 riscv64 上的容器启动 / 首访对比。本项目不实现容器运行时或 snapshotter，只提供上游制镜能力，供发行版镜像构建和容器 EROFS 转换直接启用。
+（5）最终项目实现的目标
+向 linux-erofs 提供完整的 Hot File List 能力：mkfs.erofs --hot-file-list 成为上游制作镜像选项；热文件物理集中且有测试约束；riscv64 上可复现容器冷启动 I/O 改善；文档足以让 RISC-V 发行版和容器镜像构建直接启用。","1. 实现 mkfs.erofs --hot-file-list 并提交 linux-erofs，预期上游可用该选项控制热文件物理布局。
+2. 补齐本地目录、tar full、OCI full 的布局回归测试，预期热文件物理偏移集中。
+3. 提供从访问序列生成热文件列表的工具。
+4. 扩展 dump.erofs 输出热区起止块/偏移，预期能核对热文件是否集中。
+5. 更新 man page 与 RISC-V 制作镜像示例。"
+5,26e3b0005,KWDB支持原生MySQL协议连接,进阶,MySQL|Database,"KWDB原生支持PostgreSQL网络协议, 但是有诸多客户希望能使用针对MySQL开发的各种应用访问KWDB且不需要改造。本课题期望使KWDB原生支持MySQL客户端协议，从而用户可使用MySQL客户端直接连接KWDB。","1. 通过整合已有代码和改造KWDB认证代码支持MySQL客户端采用密码验证和SSL证书方式连接KWDB，并可进行基本操作
+2. 密码认证模式包括：caching_sha2_password，native_password，sha256_password
+3. 每种模式需要实现SSL证书传输验证和无证书加密传输验证。
+4. 提交的PR包括内核代码修改和全套自测用例"
+24,260240024,为 Excelize 添加插入和获取嵌入对象支持,进阶/Advanced,Power BI,电子表格办公文档支持使用对象链接和嵌入 (OLE) 来包含其他程序（如 Word 或 Excel）中的内容，该项目旨在为 Excelize 添加插入和获取嵌入对象支持，通过 GetEmbeddedObjects 和 SetGetEmbeddedObject 函数实现对嵌入对象的读取和添加操作，同时支持设置和读取嵌入对象的图标和图形属性。,"1. 使 Excelize 开源基础库支持通过 GetEmbeddedObjects 和 SetGetEmbeddedObject 函数实现对嵌入对象的读取和添加操作
+3. 在 sheet.go 源代码文件中进行实现
+4. 具有完备的文档和单元测试，在 sheet_test.go 和 vml_test.go 源代码文件中编写单元测试，增量行测试覆盖度达到 100%
+5. 高质量的代码实现，具有良好的性能表现"
+18,262e80018,Dubbo-go Runtime 与 Dubbo-admin 控制面能力对齐,进阶/Advanced,RabbitMQ|ZooKeeper|Prometheus|Kubernetes,"项目背景
+Dubbo-admin 是 Dubbo 体系中的控制面，提供服务治理、元数据展示、实例管理和可观测入口等能力。目前 Dubbo-admin 的许多能力主要围绕 Dubbo Java 的运行时模型设计，而 Dubbo-Go 已经逐步收敛到 Dubbo 3 应用级服务发现模型，旧的接口级 metadata 和接口级服务发现能力不再作为主要路径维护。
+这导致 Dubbo-admin 在管理 Dubbo-Go 服务时，部分路由治理、元数据展示和可观测能力无法完整工作，用户体验与 Dubbo Java 服务存在差异。
+本项目希望在不恢复 Dubbo-Go 旧接口级服务发现模型的前提下，对齐 Dubbo-Go runtime 与 Dubbo-admin control plane 之间的关键契约，使 Dubbo-admin 能更完整地治理和观测 Dubbo-Go 服务。
+项目目标
+完成 Dubbo-Go 与 Dubbo-admin 在控制面能力上的基础对齐，重点包括：
+1. 明确 Dubbo-Go 应用级 metadata 与 Dubbo-admin 服务视图之间的映射关系。
+2. 支持 Dubbo-admin 基于 Dubbo-Go 应用级 metadata 展示服务、实例和基础方法信息。
+3. 对齐 Dubbo-admin 下发的基础路由治理规则，使其能被 Dubbo-Go 正确消费。
+4. 对齐 Dubbo-Go 与 Dubbo-admin 在指标、链路和可观测入口上的基础约定。
+项目边界
+本项目需要特别注意边界：
+1. 不恢复 Dubbo-Go 旧的接口级服务发现模型。
+2. 不将接口级 metadata 重新作为 Dubbo-Go runtime 的事实源。
+3. Dubbo-Go 仍以应用级服务发现和应用级 metadata 作为主要模型。
+4. Dubbo-admin 所需的接口/服务视图应基于应用级 metadata 进行适配或投影。
+5. 本项目聚焦基础对齐，不要求一次性覆盖 Dubbo Java 所有历史治理能力。
+6. Router 对齐聚焦 Admin 已有基础规则，不扩展新的治理语义。
+7. Observability 对齐聚焦 Admin 可展示和可查询，不要求重新设计完整监控体系。
+主要工作
+1. Metadata 对齐
+梳理 Dubbo-Go 与 Dubbo-admin 在 metadata 模型上的差异，设计 Dubbo-Go 应用级 metadata 与 Admin 服务视图之间的兼容方案。
+申请者需要补齐必要的 Dubbo-Go metadata 信息，使 Admin 能识别应用、实例、服务和基础方法信息。同时在 Dubbo-admin 中完成必要适配，使其能够基于 Dubbo-Go 应用级 metadata 构建基础服务视图。
+2. Router / Traffic Governance 对齐
+梳理 Dubbo-admin 当前支持和下发的基础治理规则，重点关注 Dubbo-Go 是否能够正确监听、解析和执行这些规则。
+申请者需要重点关注：
+- condition route 的规则格式、配置 key、作用域和 `configVersion` 兼容。
+- tag route 的规则格式、配置 key、应用级 tag 路由和实例匹配行为。
+- Admin 中实例流量开关、服务路由、应用路由等基础能力在 Dubbo-Go 中的实际生效情况。
+- 配置中心中 Admin 写入规则与 Dubbo-Go 监听规则之间的命名和路径差异。
+- Dubbo-Go 现有 condition router、tag router 与 Admin 规则模型之间的语义差异。
+项目完成后，应能通过 Dubbo-admin 对 Dubbo-Go 服务完成基础流量治理，例如条件路由、标签路由和实例禁流。
+该部分不要求实现全量治理能力，也不要求引入新的路由模型。重点是让 Admin 已有的核心路由能力能够稳定作用于 Dubbo-Go runtime。
+3. Observability 对齐
+梳理 Dubbo-admin 当前可观测页面、Prometheus 查询和链路入口对运行时数据的依赖，分析 Dubbo-Go 当前 metrics / tracing 与 Admin 预期之间的差异。
+申请者需要重点关注：
+- Dubbo-Go 暴露的核心 RPC 指标是否能被 Dubbo-admin 查询。
+- 指标名称与 label 是否和 Admin 中的 PromQL 查询兼容。
+- provider / consumer 侧请求量、QPS、RT、错误数等基础指标是否可用。
+- application、interface、method、group、version、side 等关键 label 是否满足 Admin 展示需要。
+- Dubbo-Go OpenTelemetry trace 中的 service name、span name 和关键 attributes 是否便于 Admin 跳转或过滤。
+- Dubbo-admin 中 Grafana / Prometheus / trace dashboard 入口是否能用于 Dubbo-Go 服务。
+项目完成后，Dubbo-Go 服务应能在 Dubbo-admin 中展示核心调用指标，并支持基础链路观测入口。
+该部分不要求重新设计指标体系，也不要求完成所有 dashboard 深度适配。重点是让 Dubbo-Go 的核心可观测数据能被 Admin 稳定识别、查询和展示。
+4. 测试与文档
+补充必要的单元测试、兼容性测试和端到端验证说明。项目应形成一份简洁的 Dubbo-Go 与 Dubbo-admin 控制面兼容说明，覆盖 metadata、router 和 observability 三部分。","1. Dubbo-Go 应用和实例能在 Dubbo-admin 中正常展示。
+2. Dubbo-Go 导出的服务能在 Dubbo-admin 中形成基础服务视图。
+3. Dubbo-admin 能展示 Dubbo-Go 服务的基础 metadata 和方法信息。
+4. Dubbo-admin 下发的基础 condition route 能被 Dubbo-Go 正确消费。
+5. Dubbo-admin 下发的基础 tag route 能被 Dubbo-Go 正确消费。
+6. Dubbo-admin 中的实例禁流等基础治理能力能作用于 Dubbo-Go 服务。
+7. Dubbo-Go 的核心调用指标能被 Dubbo-admin 查询和展示。
+8. Dubbo-Go 的基础 trace 信息能与 Admin 可观测入口衔接。"
+56,26cf40056,增强Dubbo Admin的可观测能力,进阶/Advanced,Prometheus|Kubernetes|Cloud Native,"目前Dubbo Admin已经支持了众多可观测能力，包括应用/实例/服务信息，metric和trace的grafana面板。但从业界常见的可观测性的三大维度来说，还缺少对log的支持，此外，目前的metric和trace的面板之间缺少联动。
+本赛题的目标分为三点：
+1. 支持Loki，ElasticSearch这两个日志数据源，并在admin控制台上增加日志的grafana面板。
+2. 在实现log面板的基础上，增加metric，trace，log之间的联动，能够用trace查出相关联的log和metric。
+3. 打通dubbogo侧的metric，增加对dubbogo应用的metric支持。","1. 在dubbo admin控制台前端上能够展示清晰的日志面板
+2. 兼容dubbogo，dubbojava的metric展示
+3. 能够在metric，trace，log面板之间产生联动
+4. 提交至少一个PR到仓库https://github.com/apache/dubbo-admin"
+64,2603c0064,RustSBI Prototyper 固件内特权分离架构设计与实现,进阶,RISC-V,"RISC-V SBI 固件运行在最高特权级，负责系统启动、异常与中断处理以及硬件资源管理，其实现缺陷可能影响整个系统软件栈的安全性。RustSBI Prototyper 就是这样的底层 RISC-V SBi 固件，已采用 Rust 实现，并具备基本的平台初始化、机器资源管理和 SBI 服务能力，在一定程度上降低了传统内存安全问题的风险。
+但是，RustSBI Prototyper 目前还有可提升的空间。现有实现仍将底层机器级机制与上层固件功能集中在同一软件层次中，安全敏感操作、平台相关实现和服务策略之间缺少清晰的权限边界，使固件可信计算基范围较大，也不利于对底层 unsafe 代码及其安全条件进行独立审查。
+为解决上述问题，本项目拟在 RustSBI Prototyper 中设计并实现固件内特权分离架构，将直接控制机器状态和硬件资源的底层机制集中到受控的基础层，并通过受限且语义明确的安全接口向上层固件服务提供必要能力。项目最终目标是完成 RustSBI Prototyper 的分层重构，形成边界清晰、权限受限、易于审查和扩展的固件架构，并在保持现有启动与 SBI 服务功能的基础上，验证该架构在实际 RISC-V 固件中的可行性。","1.项目代码：完成 RustSBI Prototyper 固件内特权分离架构的原型实现，包括底层机器机制与上层固件服务的分层重构代码
+2. 测试代码：提供配套的单元测试、集成测试和 QEMU 启动测试，验证重构后的固件能够正常启动并提供主要 SBI 服务
+3. 持续集成配置：将新增功能和测试接入 RustSBI 的持续集成流程
+4. 技术文档：提交架构设计文档、模块与接口说明、构建运行说明及测试说明
+5. 开源贡献：形成代码提交或 Pull Request，并推动相关实现合入 RustSBI 项目"
+98,26fef0098,优化 Mooncake TENT 的多网卡 Slice 调度策略,进阶/Advanced,AI|Distributed Storage,"Mooncake TENT 将传输请求拆分为 Slice，并结合负载、带宽估计和硬件拓扑分配传输任务。一次跨节点传输涉及本机与对端的网卡，以及两端内存的访问路径。各条路径的负载会动态变化，部分开销也难以仅凭本机状态准确预测。分配不均会使整个请求等待最后完成的 Slice；在少数场景下，现有策略的表现甚至会低于简单的均匀分配。
+本项目希望提出更稳健的在线调度策略。算法需要考虑请求大小、两端网卡和内存的拓扑关系，以及能够获得的负载与完成反馈，决定参与传输的路径和各路径的数据份额。对于无法直接观测的对端状态，应说明如何估计、更新和处理估计误差；在收益不确定时，策略应避免因过度调整而造成明显的性能回退。优化目标是缩短整个 Request 的完成时间，同时兼顾不同负载的延迟与吞吐目标。
+本项目以提出方案并实现可合入的 Mooncake PR为核心。贡献者可以不拥有真实 RDMA 设备；项目方将提供实际环境中的测试验证，并与贡献者共同分析结果、迭代方案。","1. 提出面向两端传输路径的调度方案
+2. 将算法接入 TENT 现有调度流程，独立或合作在实机上测试，提交具备合入条件的 Mooncake 开源 PR"
+93,267180093,面向openKylin的多模态智能体自动化测试框架,进阶,LLM|Machine Learning|ARM|Linux|x86|RISC-V,"随着 Linux 桌面操作系统功能日益复杂，桌面环境、系统设置、文件管理器、任务栏、开始菜单以及系统级智能助手等组件包含大量图形界面交互场景。传统桌面自动化测试通常依赖固定坐标、控件标识或者人工编写自动化脚本，当界面布局、控件层次或软件版本发生变化时，测试脚本容易失效，维护成本较高。
+openKylin 社区目前已经建立版本测试、功能测试、缺陷验证和自动化测试等质量保障机制，但在桌面 GUI 测试场景中，大量测试过程仍需要测试人员根据测试用例人工执行操作、判断界面状态并记录测试结果。特别是在桌面环境持续迭代的情况下，自动化测试脚本的开发和维护成本较高。
+近年来，大语言模型、多模态模型以及 AI Agent 技术快速发展，使 AI 根据自然语言任务理解界面状态并自主完成计算机操作成为可能。通过结合桌面辅助功能树、窗口信息、屏幕图像和大语言模型，可以让测试系统理解“打开系统设置并修改壁纸”等自然语言测试任务，并自主规划和执行测试步骤。
+本项目拟面向 Linux 桌面环境设计并实现一个多模态智能体自动化测试框架。框架能够将自然语言测试用例转换为测试任务，通过桌面结构化信息和视觉信息感知当前系统状态，利用 AI Agent 规划测试步骤，并调用鼠标、键盘及系统接口执行桌面操作。
+在测试执行过程中，系统能够根据界面实际状态动态调整后续操作，而非完全依赖固定坐标或预先录制的操作路径；同时支持根据测试目标执行状态断言、异常检测、失败截图和测试日志记录。
+项目最终将在 openKylin/UKUI 典型桌面应用中选择一批实际测试场景进行验证，形成能够运行真实 Linux 桌面测试任务的 AI 自动化测试原型，并提供可扩展的测试任务接口，为 openKylin 后续构建智能化操作系统测试基础设施提供技术基础。","1.实现自然语言测试用例解析与任务结构化模块；
+2.实现 Linux 桌面窗口及控件状态感知模块；
+3.实现基于 AI Agent 的测试任务规划与执行模块；
+4.支持鼠标、键盘及常用桌面操作自动执行；
+5.实现测试步骤状态断言及执行结果判断；
+6.支持操作失败检测、重试及基本异常恢复；
+7.实现测试日志、失败截图及测试报告自动生成；
+8.完成不少于10个 openKylin/UKUI 典型 GUI 测试用例；
+9.对智能体测试成功率及执行效率进行测试评估；
+10.编写框架使用、扩展及测试用例开发文档。"
+60,261760060,基于星闪协议与RISC-V架构的机器人实时通信与控制系统,进阶,RISC-V|MQTT|Linux,随着视觉-语言-动作（VLA）、世界动作模型（WAM）等具身智能操作模型的泛化能力持续提升，模型参数规模与端侧推理开销呈指数级增长。为缓解机器人本体的算力瓶颈，一种可能的架构思路是将感知、运动控制等实时性要求高的功能部署于端侧，而将复杂的策略生成与高层决策卸载至边缘共享算力池。该架构对端-边之间的通信链路提出了低时延、高可靠、确定性传输的严苛要求。本项目拟基于星闪（NearLink）无线通信协议与RISC-V开源处理器架构，研制面向机器人端侧的实时通信与协同控制系统，并系统评估其在时延、抖动、功耗及可扩展性等维度的性能表现与适用边界。,"1. 星闪协议端侧通信模块选型：针对需求完成星闪协议端侧通信模块选型，设计并实现面向机器人端侧的轻量级通信驱动与协议栈适配层，支持控制指令与传感器数据流的低时延传输；
+2. RISC-V平台适配与优化：完成星闪模组在RISC-V架构开发板（如VisionFive、荔枝派等）上的驱动移植、交叉编译适配及性能调优，确保在资源受限环境下的稳定运行；
+3. 端-边协同测试验证：搭建至少一个机器人端侧（RISC-V+星闪）与边缘算力节点的协同验证场景，完成时延、抖动、丢包率、功耗等维度的定量测试与对比分析；
+4. 技术文档与示例：提交完整的设计文档、API接口说明、编译构建指南及最小可运行示例（minimum working example），代码需合入社区主仓库并通过Code Review。"
+59,261760059,Alpha Platform 具身智能仿真平台中三维高斯泼溅与三角网格混合渲染管线的开发,进阶,Desktop Application|Computer Vision(CV)|Ubuntu,"项目背景：AGIROS 中Alpha Platform具身智能仿真平台需要同时表达两类场景内容：机器人、可交互物体和碰撞模型适合使用三角网格，以获得稳定的几何结构和动态控制。真实环境和复杂外观适合使用 3D Gaussian Splatting（3DGS），以较低建模成本保留照片级视觉细节。
+已有工作：AlphaRay 已具备基于 Vulkan 的三角网格光栅化管线，包括深度预处理、GBuffer、光照、透明物体和输出阶段；同时已经实现 3DGS 预研链路。
+存在不足与改进重点：当前 3DGS 能力主要以查看器和运行时全局预览方式使用，尚未作为正式场景资源进入AlphaRay渲染器的对象、变换和生命周期体系。三角网格与高斯之间的遮挡、透明合成、深度输出和调试视图尚未完成系统验收。
+最终目标：面向 AGIROS 建立可复用的 3DGS 与三角网格混合渲染管线：把高斯资源纳入场景级加载、变换和释放接口；让动态三角网格机器人与静态或多实例 3DGS 环境共用相机、颜色和深度；实现稳定的前后遮挡、透明合成以及 RGB/深度输出；提供代表性场景、自动化回归和性能报告。开发按“场景资源接入、混合深度与合成、GPU 调度优化、综合验收与文档”四阶段推进。","1. 新增场景级 3DGS 资源、变换与生命周期接口;
+2. 实现 3DGS 与动态三角网格的同帧渲染；
+3. 打通共享深度、遮挡及 RGB/深度输出；
+4. 整合 GPU 排序、剔除、LOD 和间接绘制；
+5. 提供不少于 2 个混合场景及自动化回归；
+6. 指定硬件上，1080p、30 万可见高斯场景达到 20 FPS，并提交性能报告。"
+41,26a190041,Linux/KVM RISC-V Vector 上下文调度优化,进阶,RISC-V|KVM|Linux|Virtualization,"RISC-V Vector 扩展为每个硬件线程引入 v0-v31 向量寄存器，以及 vstart、vl、vtype、vcsr、vlenb 等控制状态，单次上下文保存/恢复成本显著高于通用整数寄存器。RISC-V 特权架构通过 mstatus/sstatus 中的 VS 状态位跟踪 Off、Initial、Clean、Dirty，使内核可以根据 Dirty 状态判断是否必须保存 Vector 上下文。Linux RISC-V 已支持用户态 Vector 首次使用陷入、vstate 保存/恢复、返回用户态前延迟恢复（TIF_RISCV_V_DEFER_RESTORE）、kernel-mode Vector，以及可抢占 kernel Vector；KVM 侧也已有 vCPU FP/Vector 上下文管理接口。
+当前需要优化的核心问题在于，虚拟化场景下 host task、guest vCPU 与 kernel Vector 使用者共享同一组硬件 Vector 寄存器。KVM 在 vCPU load/put、vCPU 迁移、返回 guest、内核态多次调度以及 kernel Vector 介入时，仍可能采用偏保守的保存/恢复策略；当同一 vCPU 在同一 hart 上连续运行且寄存器内容仍然有效时，重复 restore 会造成不必要开销。同时，迁移、抢占、软中断、CPU hotplug/PM、KVM get/set reg、signal/ptrace 等路径需要明确失效边界，防止 host/guest 状态污染并保证安全隔离。
+本项目参考 arm64 FPSIMD/SVE 中 per-CPU last_state、task CPU 绑定与 TIF_FOREIGN_FPSTATE 的延迟恢复思想，结合 Linux RISC-V 现有 Vector 调度与 KVM vcpu_vector.c 逻辑，设计并实现 RISC-V KVM Vector 上下文调度优化。目标是在不改变用户态 ABI、不破坏 guest/host 隔离和抢占/中断安全的前提下，引入 per-hart Vector 状态所有权/有效性跟踪，推迟 guest Vector 恢复到 vCPU entry 前的最后安全时刻，并在迁移或 kernel Vector 使用后正确失效缓存状态，从而减少 vCPU 调度路径上的冗余 Vector 保存/恢复。","1. 完成 RISC-V Vector 特权架构、VS/SD 状态语义、Linux RISC-V Vector 上下文切换、kernel-mode Vector、KVM vCPU FP/Vector 管理路径的调研报告。
+2. 梳理 arch/riscv/kernel/vector.c、kernel_mode_vector.c、arch/riscv/kvm/vcpu_fp.c、vcpu_vector.c、vcpu_load/put、vCPU entry/exit 等关键调用链，输出当前保存/恢复时序图。
+3. 对比 arm64 FPSIMD/SVE 的 per-CPU last_state、CPU 绑定与 TIF_FOREIGN_FPSTATE 延迟恢复机制，形成可迁移到 RISC-V KVM 的设计分析。
+4. 设计 per-hart Vector 状态所有权/有效性缓存机制，明确 host task、guest vCPU、kernel Vector 三类状态的所有权、有效、Dirty、失效和迁移规则。
+5. 实现 guest vCPU Vector 延迟恢复逻辑，将不必要的 restore 推迟到 vCPU entry 前的最后安全时刻，并在同一 vCPU 连续运行于同一 hart 时避免重复加载。
+6. 完善 vCPU 迁移、vcpu_put/load、KVM get/set reg、kernel_vector_begin/end、抢占、软中断、CPU hotplug/PM 等路径的状态保存与失效处理。
+7. 保证用户态 ABI、guest/host 隔离、Vector 状态安全性、抢占安全性和中断/软中断边界不被破坏，并在设计文档中说明关键不变量。"
+95,2632c0095,为 GreptimeDB 增加 MySQL 和 PostgreSQL 外部表支持,进阶/Advanced,Database|PostgreSQL|MySQL|Relational Database,"相关背景：可观测数据保存在 GreptimeDB 中，而用户、设备、订单等业务维度数据往往保存在 MySQL 或 PostgreSQL 中。当前用户需要通过 ETL 复制数据，或分别查询两个系统后在应用层关联，带来同步链路、存储成本和数据时效性问题。已有的工作：GreptimeDB 已支持文件外部表：CREATE EXTERNAL TABLE 可从文件推断 schema 并注册到 catalog；查询侧已有 Table 到 DataFusion 的适配链路及 projection、filter、limit 下推入口；file engine 证明了只读外部数据源可以复用现有 catalog、DDL、region 路由与执行框架。存在的不足：没有 MySQL/PostgreSQL 连接器，也没有把查询表达式安全翻译为远端 SQL 的能力，关系数据库中的业务表无法出现在 GreptimeDB catalog 中参与联合分析。希望改进的点：新增独立的只读 relational engine：每张外部表对应一个 region，由所在 datanode 建立连接池执行远端扫描；支持 schema 自动推断与显式声明校验，创建后 schema 固定；下推 projection、常用 filter 和 limit，谓词值全部参数绑定，JOIN 与聚合仍由 DataFusion 执行。两个关键约束：关系外部表自动附加合成时间索引列，不修改现有持久化与 wire format；连接串按敏感信息处理，所有展示路径脱敏，并在文档中明确「明文持久化仅适用于可信环境」的安全边界。目标 SQL 体验：
+CREATE EXTERNAL TABLE customers WITH (   connection = 'mysql://user:password@mysql:3306/crm',   remote_table = 'customers' );
+SELECT c.level, date_bin('5 minutes', m.ts) AS window, avg(m.request_latency) FROM request_metrics m JOIN customers c ON m.customer_id = c.id WHERE m.ts > now() - INTERVAL '1 hour' GROUP BY c.level, window ORDER BY window;
+最终项目实现的目标：用户可将 MySQL/PostgreSQL 表映射为只读外部表，在单机与分布式模式下查询，并与原生时序表执行 JOIN 和聚合。实现具备连接复用、查询取消、超时控制、类型映射、谓词下推、敏感信息脱敏与完整测试。验收要点：两种数据库均可建表、查询、删除并在重启后恢复；EXPLAIN 或测试钩子可证明下推生效；JOIN 聚合结果与直接查询远端后关联的基准一致；大结果集按批流式返回；用户可见输出不泄漏密码。首版不包含：远端写入与 DDL；JOIN、聚合、排序下推；查询期间自动刷新 schema；跨多 region 并行切分同一远端表；命名连接与凭据加密；跨库一致性快照。","1. 实现 MySQL 和 PostgreSQL 两种只读 connector，以及独立的 relational Region
+  2. 支持自动推断 schema 和显式 schema 校验，创建后固定 catalog schema。
+  3. 支持 projection、常用 filter 和 limit 下推，所有值使用参数绑定。
+  4. 把远端结果流式转换为 Arrow RecordBatch，并正确处理 NULL、取消、超时和连接回收。
+  5. 支持外部表与 GreptimeDB 原生表执行 JOIN 和聚合。
+  6. 拒绝 INSERT、DELETE、ALTER COLUMN 等写入或修改远端数据的操作。
+  7. 完成 DSN 展示脱敏和敏感信息泄漏测试，并记录明文持久化的安全边界。
+  8. 提供 SQL 文档、配置说明、类型映射表、限制说明和可运行示例。"
+70,261910070,nydus v3 热升级 failover 功能,进阶,FUSE|Linux|RISC-V|Virtualization|x86,镜像是容器基础设施中的重要组成部分。开源容器镜像加速项目 Nydus 能够显著提升容器镜像的分发效率和启动速度，已广泛应用于大规模容器及 AI 模型镜像场景。Nydus 通过 FUSE 提供文件系统服务，但在程序升级或异常退出时，现有挂载及业务访问可能受到影响。,"1. 支持 Nydus FUSE 服务平滑升级，升级过程中已有文件访问和新请求不受影响。
+2. 支持 FUSE 服务异常退出后的故障恢复，恢复后原有挂载能够继续使用。
+3. 完善相关单元测试、集成测试、用户文档和设计文档，保证原有功能正常运行。"
+91,2632c0091,为 GreptimeDB 构建成本优化器（CBO）基础设施,进阶/Advanced,Database,"背景与已有工作：GreptimeDB 基于 Apache DataFusion。DataFusion 已经能够根据数据量调整 Join 和扫描并行度，但前提是 GreptimeDB 能告诉它“这次查询大约需要读取多少行”。目前 Mito 已经记录了 SST、内存数据、时间范围以及部分列的最大值、最小值和空值数，本项目将在查询时整理并利用这些已有信息，而不是重新建设一套统计系统。Datanode 也会通过心跳向 Metasrv 上报 Region 的总行数和存储大小，并可通过 INFORMATION_SCHEMA.REGION_STATISTICS 查看；这些数据适合监控集群状态，但无法描述本次查询的时间范围和过滤条件，因此只作为现状背景，不直接用于本项目的查询计划选择。OSPP 分层交付目标：
+最低可交付（必须完成，项目验收底线）：完成 query-local rows/time-range stats，建立 Exact/Inexact/Absent 统计契约，打通 RegionScanExec/DataFusion bridge，至少实现一种简单谓词估算，并接入 local JoinSelection consumer；提供 scan-level JSON 的 estimated-vs-actual 可观测性；覆盖 append-only、old SST、memtable 和 unknown 的 fallback。最低可交付是项目验收底线，不能用加分项替代上述核心闭环。
+预期完成（完整项目目标）：在最低可交付之上，完成现有最多 4 列的边界、equality/range/最多 4 conjunct 的谓词范围、pushed/residual ownership，完成 adaptive ParallelizeScan，覆盖 flush/compaction/update-dedup、多-region/空表，并交付 sqlness、unit tests、docs 和 reproducible benchmark。以上是完整项目目标，应尽量全部完成；个别项目经导师评审后，可根据实际接口难度调整，但不得因此削弱最低可交付底线，也不能用加分项替代核心闭环。
+加分项（Optional Stretch）：在不影响核心闭环的前提下，探索现有 distributed MergeScan、HLL NDV、Metric logical stats、普通文本/全算子展示，以及复杂谓词、history feedback 等扩展。
+三阶段实现（按上述分层目标推进）：
+统计契约与存储桥接（第 1–4 周）。精度仅有 Exact、Inexact、Absent。Exact(0) 要求 coverage 完整且 sources 两两不相交；Exact(N) 仅适用于 append-only、无额外 filter、查询范围完整包含被计数 sources，且无 unknown/overflow。partial overlap、update/delete/dedup、均匀分布假设均为 Inexact；必要来源缺失、失败或超规划 I/O 预算为 Absent，unknown 不得当 0。DataFusion Inexact 不带 upper-bound 语义，provenance 仅诊断。physical storage bytes 只作 work 诊断，不填 total_byte_size 冒充 Arrow bytes。每个 scan 最多 4 列：time index 必选；predicate-relevant tag 仅在已有 inverted footer 时纳入；至多一列已有 Parquet min/max/null metadata 的 primitive field。支持 primitive numeric、timestamp、UTF-8 tag，排除复杂类型/cast。只用现有 metadata cache；cache miss、失败或超预算均 fail-open 为 Absent。per-file NDV 不相加为 global exact NDV。
+受限谓词与两个 consumers（第 5–8 周）。仅支持 column OP literal，OP 为 =,<,<=,>,>=，最多 4 个 conjunct；同列 range 求交，异列 AND 用独立性假设并为 Inexact。OR、NOT、IN、LIKE、regex、functions、column-vs-column 均 unsupported、fail-open。storage 只估算 scanner 实际承担的 pushed conjunct：Exact pushdown 且无 residual 返回 post-predicate estimate；仅 pruning 的 Inexact pushdown 返回 candidate rows，由 residual FilterExec 继续估算；测试 pushed+residual 不双算。复用 JoinSelection 验收 standalone/datanode-local physical SQL Join 的 build side 与 CollectLeft/Partitioned；不承诺 distributed MergeScan 或 global frontend Join。扩展 adaptive ParallelizeScan，在 1..=min(existing target, range_count) 内选择，existing target 为硬上限；unknown 维持现行为，true zero 用 1；不改 scheduler/concurrency/distributed striping。
+验收与可观测性（第 9–12 周）。最低可交付仅做 EXPLAIN ANALYZE VERBOSE FORMAT JSON scan node 的 estimated_rows、actual_rows、source、precision；最低可交付验收必须覆盖 append-only exact、partial range inexact、old SST absent、memtable-only 和 unknown fallback。预期完成应进一步覆盖一个 update/dedup、flush 与一次 compaction 前后不得错误升级，并明确验证 multi-region aggregation、empty table/region、unflushed memtable-only，同时交付 sqlness、unit tests、docs 和 reproducible benchmark；测试/benchmark 还要验证 local Join、bounded parallelism、range 无遗漏重复和结果正确，不承诺固定性能提升。完整 delete/schema/scanner 矩阵为加分项（Optional Stretch）。
+实施边界与交付原则：统计对象是一次查询、一个 local scan 实际可见的输入范围，而不是表的永久属性。先由 Version 枚举 active SST 与 memtable，再按时间范围确认 coverage、来源是否相交及是否存在会改变可见性的版本操作；不能证明完整覆盖时，宁可降级，也不把物理输入行数包装成结果行数。来源标签记录统计来自哪些 SST、memtable 或 footer，供排查估算误差，但不改变 DataFusion 的精度含义。谓词估算先规范化同列条件并求交，再按 scanner 真正执行的 pushed 集合计算；storage 完成精确 pushdown 时返回过滤后行数，只做 pruning 时返回由 residual FilterExec 继续处理的 candidate rows。每个 conjunct 只有一个 owner，无法解析、类型不匹配或超过限制时只撤回统计。两个消费者只验证接线：JoinSelection 只在 standalone/datanode-local physical SQL Join 上观察 build side/执行模式；ParallelizeScan 只改变 query-local 分片数并服从 existing target 硬上限，候选 ranges 必须恰好覆盖原范围一次。unknown、空结果和调度行为保持现状，不改 distributed striping。验收方式：用可控 SST、memtable、时间范围和多个 region 构造输入，核对 coverage、来源不重叠、行数、multi-region aggregation、空表/空 region 及 unflushed memtable-only；再接入真实 physical plan。Exact(0) 必须证明没有遗漏来源且来源不重叠；Exact(N) 必须证明查询范围包含完整 source 且无版本变更。对 partial overlap、旧 SST、来源失败、溢出和未知来源断言 Inexact 或 Absent。生命周期中 flush/compaction 更新来源且不得无证据升级；所有 fail-open 路径仍须保证结果正确。Join 用两张大小不同的本地物理表和固定 SQL 比较已有 JoinSelection 的 build side 与 CollectLeft/Partitioned；ParallelizeScan 验收小、中、大工作量、零行、unknown 和 range 数不足 target，检查上限、恰好一次覆盖、结果和排序语义。JSON scan node 对齐 estimated/actual rows、source、precision；普通文本 EXPLAIN 和全算子展示属于加分项，不阻塞首版。基准记录误差与计划趋势，不承诺固定加速比例，也不以 storage bytes 代替 Arrow 输出大小。预期成果与范围：提交可合入 PR、sqlness、unit tests、docs 和 reproducible benchmark，打通有限统计路径，由两个 local consumers 证明统计可改变物理计划；证据不足时保持既有行为。最低可交付是三阶段中的核心闭环：query-local rows/time-range stats、Exact/Inexact/Absent、RegionScanExec/DataFusion bridge、至少一种简单谓词估算、local JoinSelection consumer、scan-level JSON estimated-vs-actual，以及 append-only/old SST/memtable/unknown fallback。预期完成是在此基础上的完整项目目标，包括现有最多 4 列、equality/range/最多 4 conjunct、pushed/residual ownership、adaptive ParallelizeScan、flush/compaction/update-dedup、多-region/空表、sqlness、unit tests、docs 和 reproducible benchmark；它应尽量完成，但个别项目经导师评审可根据实际接口难度调整。加分项（Optional Stretch）：HLL/HLL merge 仅作为 query-local in-memory approximate NDV 探索，不是现成 footer stats，不能相加为 global exact NDV；若未来由 INFORMATION_SCHEMA 暴露，必须定义 approximate、source、coverage、freshness，且不走 heartbeat/REGION_STATISTICS。其他加分项为普通文本 EXPLAIN、全算子 estimated-vs-actual、完整 delete/schema/scanner 矩阵、distributed MergeScan transport/global aggregation、normal frontend distributed Join、Metric logical stats、超过 4 列、复杂谓词、history feedback、stats catalog、ANALYZE、persistence。加分项不能替代核心闭环。Non-goals 为新增 RPC、统计目录/后台刷新、新持久化统计格式、histogram/MCV/多列相关性、Cascades/Join reorder、自动索引选择、runtime 全计划重优化，以及向 heartbeat/运维 region statistics 发布 CBO 列统计。","1. 实现 Exact/Inexact/Absent 查询级统计契约；
+  2. 打通 Mito 到 DataFusion 的扫描统计桥接；
+  3. 实现受限谓词的基数估算；
+  4. 接入 JoinSelection 验证 build side 选择；
+  5. 扩展 ParallelizeScan 实现自适应扫描并行度；
+  6. 提供 EXPLAIN 中估算与实际行数的对照展示；
+  7. 交付 sqlness、单元测试与可复现 benchmark；
+  8. 编写设计文档与使用说明。"
+72,26b1f0072,基于Kaiwu-PyTorch-Plugin实现均衡传播算法,进阶,AI|PyTorch,"课题背景
+均衡传播（Equilibrium Propagation，EP）是一种面向能量模型的局部学习算法，它通过比较网络在自由相位（free phase）与微扰相位（nudged phase）下的两个平衡状态来估计参数梯度，为研究反向传播之外的训练机制、以及神经网络与物理计算系统的结合提供了一条重要路径。Kaiwu-PyTorch-Plugin 是基于 PyTorch 和 Kaiwu SDK 的能量模型开发工具，已提供 BM、RBM等模型，并支持模拟退火、相干伊辛机（CIM）等求解后端，但目前项目中尚缺少通用的均衡传播训练模块。
+课题的核心挑战在于把连续形式的均衡传播与离散的 Ising/QUBO 求解后端真正打通。一方面，需要在 Kaiwu-PyTorch-Plugin中新增一个可复用的均衡传播模块，使其能够配置输入层、多个隐藏层与输出层，分别执行自由相位和微扰相位，并设置平衡迭代次数、状态更新步长和微扰系数 β，同时兼容 PyTorch 的 Dataset、DataLoader与模型保存机制。另一方面，必须解决连续—离散之间的映射问题：将离散化后的网络能量转换为 Ising 或 QUBO模型，明确离散神经元状态如何编码为二进制变量或 Ising 自旋，说明网络权重、偏置、输入钳制与监督微扰如何映射到 QUBO/Ising系数，并回答两个相位是否使用相同的采样与求解参数、平衡状态应取最低能量解还是样本统计量，以及在离散化精度、求解时间与分类性能之间如何权衡。
+课题目标
+在 Kaiwu-PyTorch-Plugin 中实现一个可复用的均衡传播模块，并调用已有的 SimulatedAnnealingOptimizer 或 CIMOptimizer求解自由相位与微扰相位的平衡状态，最终使用该模块完成至少一个分类任务。模块需提供清晰的 PyTorch API，使用户能够完成模型构建、平衡状态求解、参数更新、预测、保存和加载的完整闭环。","1.完整源代码；
+2. 单元测试，至少覆盖：自由相位和微扰相位的能量随迭代下降并趋于稳定；当 β=0且初始状态相同时，两个相位得到一致或数值近似一致的状态；小规模网络上的梯度方向与自动微分或有限差分结果近似一致；训练后模型参数发生合理变化；模型保存和重新加载后预测结果一致；
+3. 一个可直接运行的分类训练示例：在 MNIST、Fashion-MNIST 或 sklearn Digits 数据集上完成实验，并与结构规模相近的反向传播网络比较；
+4. README，包括算法原理、API 说明、随机种子及可复现实验的完整命令；
+5. 实验结果、参数配置和训练曲线，至少报告训练集和测试集准确率、训练损失或分类误差曲线、每轮训练时间、不同 
+β的影响，以及不同平衡迭代次数对精度和计算时间的影响。"
+62,261760062,基于TravoDDS框架的DDS DataSharing零拷贝与Loaned Messages实现,进阶,Socket|TCP/IP|Linux,"（1）相关背景
+在DDS（数据分发服务）的高带宽、低延迟应用场景（如自动驾驶的激光雷达点云传输、工业机器人的视觉数据采集）中，传统DDS实现的读写路径存在“用户内存→序列化→传输层Buffer→网络→接收Buffer→反序列化→用户内存”的双深拷贝问题，导致CPU占用高、延迟大，无法满足实时性要求。业内解决方案是零拷贝传输：基于boost::interprocess创建按Writer GUID命名的共享环形历史段，Writer直接在共享段节点上构造数据，Reader通过共享段映射直接访问物理内存，全程零拷贝。为补齐travodds在实时数据传输上的性能短板，本项目拟基于travodds现有技术栈实现零拷贝机制。
+（2）已有的工作
+travodds已具备以下零拷贝相关基础能力：
+- 共享内存（SHM）传输层 ：已实现基于boost::interprocess的完整SHM传输。
+- 全局内存池 ： memorypool 实现了“头元数据+连续数据区”的Buffer池化分配。
+- QoS框架与XML加载 ：已具备Durability、Liveliness等与零拷贝兼容的QoS及XML加载能力，可扩展DataSharingQosPolicy。
+（3）存在的不足
+- 无真正零拷贝通路 ：当前写路径强制序列化、读路径强制反序列化，物理内存至少写入2次，未达零拷贝标准。
+- 缺失PayloadPool抽象层 ：无 IPayloadPool / ITopicPayloadPool 接口，无法实现按Topic注册池、Writer/Reader共享池、区分普通池/共享段池的能力，仅靠全局单例MemoryPool无法支撑多Topic零拷贝场景。
+- 完全缺失DataSharing层 ：无 DataSharingPayloadPool （环形段历史）、 DataSharingNotification （无锁通知）、 DataSharingListener （Reader监听线程）等10+核心组件，无法实现共享段的创建、通知与监听。
+- 缺失DataSharing QoS与API ：无 DataSharingQosPolicy （QoS开关）、无 DataWriter::loan_sample / discard_loan （借出API）、无类型元数据 is_plain / is_bounded （零拷贝类型判定）。
+- 缺失Writer/Reader的DS协商逻辑 ：端点匹配时无“双方支持DataSharing→切换DS通道”的分支判断，无法替代RTPS数据发送路径。
+（4）希望改进的要点
+- 实现PayloadPool四层抽象 ：新增 IPayloadPool → ITopicPayloadPool 接口，及Preallocated/Dynamic等4种变体，改造 CacheChange 持有池归属，打通基础池化体系。
+- 实现自包含DataSharing共享段层 ：复用现有boost::interprocess封装，实现 DataSharingPayloadPool （Writer命名环形段）、 DataSharingNotification （无锁通知）、 DataSharingListener （Reader监听线程）等核心组件。
+- Writer/Reader集成DS协商 ：端点匹配时增加DataSharing兼容性判定，对兼容匹配启用DS通知通道，替代RTPS数据发送。
+- 补齐DDS层Loan API与QoS ：新增 DataSharingQosPolicy 、 DataWriter::loan_sample / discard_loan ，改造读路径跳过反序列化。
+- 实现降级回退机制 ：DataSharing不可用时自动回退RTPS路径，保证跨主机/不兼容场景的正常工作。
+（5）最终项目实现的目标
+- 功能目标 ：travodds具备真零拷贝能力，同主机plain/bounded类型数据读写全程物理内存仅写入1次，无任何用户态拷贝。
+- 验证目标 ：提供单元测试用例和示例代码，在ubuntu或openEuler验证通过。","1. 实现PayloadPool接口。
+2. 实现DataSharing共享段管理模块。
+3. 实现跨进程通知机制。
+4. 实现DDS层Loan API。
+5. 改造Read/Write路径旁路 ，支持跳过序列化/反序列化的零拷贝分支，同时保留RTPS降级回退机制。
+6. 新增DataSharingQosPolicy配置。
+7.  编写单元测试 ，覆盖新增代码，覆盖率≥70%;
+提供示例代码 ，含Loan Sample写发布、Loaned Sample读订阅、QoS配置启用DataSharing。
+8. 输出详细设计说明文档；
+输出API使用手册 ，含Loan API调用规范、QoS配置参数说明、错误码与调试指引。"
+81,2656e0081,为 Sa-Token 框架新增 Jackson3 无类型信息 JSON 序列化插件,基础,Spring Boot|Redis,"Sa-Token 是一个一站式 Java 权限认证框架，在 Session 存储、Redis 持久化等场景下需要对对象进行 JSON 序列化与反序列化。
+目前框架已有 sa-token-jackson3 插件，序列化时会写入 @class 类型信息，便于 Session 多态还原，并配合 JSON 全局类型白名单机制保障反序列化安全。与此同时，框架中的 fastjson2、fory-json、snack3 等插件采用“不在 JSON 中写入类型信息”的纯 JSON 方式，使用更简洁、也更贴近部分团队的既有习惯。
+为满足 Spring Boot 4 / Jackson3 技术栈下、又希望对齐 fastjson2 等组件使用方式的场景，需新增 sa-token-jackson3-plain 插件（在序列化时舍弃类型信息），作为 sa-token-jackson3 的补充选项，供开发者按需选用。","1. 新增 sa-token-jackson3-plain 插件模块并完成 Maven 工程配置；
+2. 基于 Jackson3 实现不写 @class 类型信息的 SaJsonTemplate 序列化/反序列化接口；
+3. 实现 SaTokenPlugin SPI 插件，支持框架自动注入 JSON 转换器；
+4. 定制 SaSession 类型转换逻辑，保证 Session 存取及 getModel(key, Class) 行为正确；
+5. 覆盖对象、Map、null、SaSession 等场景的单元测试用例，行为对齐 fastjson2；
+6. 在 sa-token-bom 与父模块中完成依赖版本统一管理；
+7. 更新官方文档 json-extend，提供 Maven/Gradle 依赖示例，并说明与 sa-token-jackson3 的适用场景差异；
+8. 在仓库自带的 sso、oauth2、apikey 相关 demo 示例中测试此插件，无报错，可正常运行；
+9. 提交符合社区规范的 PR，并通过 Mentor Code Review 合并。"
+1,26c280001,类型分析结果缓存,进阶/Advanced,Compiler|LLVM,"1. 背景
+Jeandle 是基于 OpenJDK 与 LLVM 的 JVM JIT 编译器，包含一组面向 Java 的优化 pass。编译期 Java 类型信息是 TypeCheckElimination、Devirtualization 等优化的关键输入，它以 attribute 与 metadata 形式编码在 LLVM IR 中，并由 getJavaType 接口统一查询。
+查询分两层:
+基础查询(context-insensitive)：从 load指令、参数、调用返回上的 attribute 与 metadata 读出已知类型，并经由Select、PHI等指令传播;
+上下文敏感锐化(context-sensitive sharpening)：从查询点沿支配树(DominatorTree)向上遍历，追踪子类型检查的分支条件，利用当前程序点生效的类型断言收窄类型。
+2. 现有问题
+每次调用都从零重新计算，没有任何缓存。每一次 getJavaType 调用会重新遍历 IR、沿支配树向上重走分支条件图、并重新向 VM 发起十余次回调(IsSubtype、GetCommonSuperKlass、IsEffectivelyFinal 等)。同一值可能在多个上下文下被反复查询——于是相同的类型分析在整个编译过程中被一遍遍重算。这是 JIT 编译热路径上的重复 CPU 开销，也阻碍了更多 pass 复用该类型查询。
+3. 项目目标
+为上述 Java 类型分析引入一个可复用、参与 PassManager 生命周期管理的缓存层，并整合进 LLVM AnalysisManager。
+复用结果：同一查询在缓存命中时以 O(1) 返回，不再重走 IR、重发 VM 回调;
+接入 AnalysisManager：作为受托管的分析结果参与 new PassManager 的分析与失效生命周期：一次计算、跨 pass/跨轮复用、IR 变更时由框架按既定纪律失效;
+迁移现有调用：现有 getJavaType 的直接调用点切换为经分析结果缓存查询。
+正确性验证：通过现有 Jeandle 编译器测试，包括 jeandle-llvm 和 jeandle-jdk 两个仓库的全部测试。设计针对类型分析缓存的 LLVM 侧 lit 测试，保证无正确性问题。
+性能验证：通过 LLVM 的编译速度测试工具对类型分析缓存的实质收益进行评估，要求显著降低 Jeandle 编译器在类型分析接口上的耗时，显著降低类型相关优化 Pass 的耗时。通过 cache hit 和 cache miss 统计信息量化类型分析缓存带来的性能贡献。","1. 为 Java 类型分析引入一个可复用、参与 PassManager 生命周期管理的缓存层，并整合进 LLVM AnalysisManager
+  1.1. 复用结果：同一查询在缓存命中时以 O(1) 返回，不再重走 IR、重发 VM 回调;
+  1.2. 接入 AnalysisManager：作为受托管分析结果参与 new-PM 的分析与失效生命周期：一次计算、跨 pass/跨轮复用、IR 变更时由框架按既定纪律失效;
+  1.3. 迁移现有调用：现有 getJavaType 的直接调用点切换为经分析结果缓存查询。
+  1.4. 正确性验证：通过现有 Jeandle 编译器测试，包括 jeandle-llvm 和 jeandle-jdk 两个仓库的全部测试。设计针对类型分析缓存的 LLVM 侧 lit 测试，保证无正确性问题。
+  1.5. 性能验证：通过 LLVM 的编译速度测试工具对类型分析缓存的实质收益进行评估，要求显著降低 Jeandle 编译器在类型分析接口上的耗时，显著降低类型相关优化 Pass 上的耗时。通过 cache hit 和 cache miss 统计信息量化类型分析缓存带来的性能贡献。"
+69,2659a0069,面向 openRuyi 社区协作的 abaci-bot 架构重构与自动化治理能力扩展,进阶/Advanced,ASP.NET|.NET|RESTful API|Git|DevOps|DevSecOps|CI|Linux,openRuyi 社区使用 GitHub 管理软件包、文档及其他基础设施项目。随着社区规模扩大，Pull Request 和 Issue 的分类、状态维护、合规检查和变更影响分析等重复工作不断增加。abaci-bot 已经实现 GitHub App、Webhook 处理、标签管理和基础工作流自动化，并支持贡献者分类、RPM Spec BuildSystem 识别和 AI Assistance 检测，但现有规则主要集中在单一 Webhook Processor 中，功能扩展后容易产生耦合、重复 API 请求和状态一致性问题，也缺少面向定时任务及外部数据源的统一设计。本项目将首先重构现有架构，引入共享 Pull Request 上下文和模块化处理接口，并在此基础上完善新 PR 标签管理、Rolling/LTS Target 分类、Stale 清理、PR Type 分类、SPDX 许可证检查、CVE 状态管理、Rebuild 影响分析和 ABI 兼容性检测等功能；在核心功能完成后，还可进一步实现上游版本更新和 CVE 主动追踪。项目最终希望将 abaci-bot 建设为可扩展、可测试且易于维护的社区自动化基础设施，降低维护者处理重复事务和后续开发新规则的成本。,"1. 完成可扩展的 PR 模块化处理框架
+2. 实现共享上下文及 API 请求缓存
+3. 完成主要 PR/Issue 自动分类规则
+4. 实现 SPDX 许可解析与策略检查
+5. 实现 CVE 严重级别与状态管理
+6. 实现 Rebuild 与 ABI 影响分析
+7. 补充自动化测试、日志及开发文档
+8. 探索上游更新及 CVE 主动追踪"
+31,269f70031,Pixiu xDS 协议兼容性增强与 Admin 动态下发链路重构,进阶,Kubernetes,"题目名称Pixiu xDS 协议兼容性增强与 Admin 动态下发链路重构
+项目背景Pixiu 当前已有 xDS 相关代码，Pixiu-Admin 中也已经注册了 ADS、LDS、CDS、EDS、RDS、SDS、RTDS、ECDS 等 xDS service。但从实际实现看，目前主要是通过 Envoy ExtensionConfig 包装 Pixiu 自定义 listener / cluster 资源，再由 Pixiu 端 xDS client 拉取并转换为内部配置。
+这种方式可以支撑一部分动态配置能力，但距离一个稳定、清晰、可诊断的 xDS 控制面仍有差距。当前主要问题包括：标准 LDS / CDS / EDS / RDS 等资源模型支持不完整；Admin 虽然注册了多类 xDS service，但实际可用能力边界不清；snapshot version、node id、资源为空、资源删除、watch reload、错误处理等逻辑需要进一步规范；xDS 端口、node id、etcd path、listener / cluster 生成规则等配置仍存在硬编码；用户也很难从 Admin 判断当前 snapshot 是否正确生成、Pixiu 是否已经拉取配置、错误配置为什么没有生效。
+本项目希望在 Pixiu 已有 xDS 实现基础上做两件事：第一，修复 Admin 到 Pixiu 的实际动态下发链路，使 listener / cluster 等核心资源可以稳定热更新；第二，选择一条明确的标准 xDS 资源链路进行兼容性增强，使 Pixiu 的 xDS 能力边界更清晰、更可验证。
+项目目标完成 Pixiu xDS 与 Pixiu-Admin 动态下发链路的基础重构，重点包括：
+梳理 Pixiu xDS client、Pixiu-Admin xDS server、自定义 ExtensionConfig、标准 xDS service、IstioGRPC / ADS 路径分别支持什么。
+修复 Admin 中 listener / cluster snapshot 生成、watch reload、版本递增、资源删除、错误处理和配置化问题。
+明确 registered、supported、experimental、unsupported 的 xDS 资源类型，避免“接口存在但不可用”。
+优先选择 CDS + EDS 或 LDS + CDS 作为主链路，实现标准 Envoy 资源到 Pixiu 内部配置的基础转换。
+规范 version_info、nonce、ACK / NACK、错误上报、重连恢复等协议交互逻辑。
+增加 Admin 侧 xDS 状态查询能力，展示 node id、snapshot version、资源数量、最近更新时间和最近错误。
+确保增强后 HTTP / Dubbo / Triple 的 listener、route、cluster、filter 配置仍能正确生成和生效。
+项目边界本项目需要特别注意边界：
+不实现完整 Envoy xDS 全量能力。4 个月内完整覆盖 LDS / CDS / RDS / EDS / SDS / RTDS 等范围过大。
+不支持所有 Envoy filter。Pixiu 有自己的 filter 体系，本项目只做必要字段和 Dubbo / Triple 相关适配。
+不重写 Pixiu 网关核心。本项目在现有 listener manager、cluster manager 和配置模型基础上增强。
+不完整重构 Pixiu-Admin 前端。本项目只补充 xDS 状态与诊断相关接口或页面，完整配置管理页面重构放到 pixiu2。
+不从零实现多协议代理。Dubbo / Triple / HTTP / gRPC 代理能力已有基础，本项目只做 xDS 下发后的兼容验证。
+与 pixiu2 的拆分关系Admin 重构整体拆成两个 OSPP 题目。
+pixiu1 聚焦 xDS 动态下发链路，负责 Admin xDS server、snapshot cache、watch reload、版本、node id、资源生成、标准 xDS 兼容和诊断能力。配置模型部分只关注 listener / cluster 转换为 xDS 资源所需的字段。
+pixiu2 聚焦 Admin 配置模型重构，负责 Resource、Method、Listener、Cluster、PluginGroup、RateLimiter、OPA 等配置对象的统一管理、校验、草稿、diff、发布、回滚和页面改造。pixiu2 可以依赖 pixiu1 提供的稳定动态下发链路完成配置生效验证。
+主要工作
+xDS 现状梳理阅读并整理 pkg/config/xds、admin/core/xds.go、pkg/config/xds/model、Gateway controller 相关代码，画出当前资源从 Admin、etcd、xDS server 到 Pixiu xDS client 的流转路径。申请者需要明确 Pixiu 当前哪些 xDS 能力已经可用，哪些只是注册了 service 但没有完整实现，哪些依赖自定义 ExtensionConfig，哪些可以作为标准资源兼容增强的入口。
+Admin xDS 下发链路修复重构 admin/core/xds.go 中 listener / cluster 资源生成逻辑，重点处理空资源、nil 资源、资源删除、watch 触发、snapshot consistent error、错误日志和 reload 行为。项目完成后，用户在 Admin 中新增、修改或删除 listener / cluster 配置后，Pixiu 应能通过 xDS 稳定感知变化，并完成热更新，不需要重启 Pixiu。
+xDS 配置项可配置化将 xDS port、node id、etcd path、snapshot version 策略、资源类型开关等从硬编码改为配置文件或集中注册表。申请者需要保证默认配置仍能兼容现有启动方式，同时允许用户通过配置文件修改关键参数。
+xDS 状态诊断能力新增 Admin 侧 xDS 状态查询接口，至少展示 node id、snapshot version、listener 数量、cluster 数量、最近更新时间、最近错误和支持的 resource type。如有余力，可以在 Admin 前端增加简单的 xDS 状态页面，但前端页面不是本题基础重点。
+标准 xDS 主链路增强选择 CDS + EDS 或 LDS + CDS 作为主链路，解析标准 Envoy 资源并转换为 Pixiu 内部配置。如果选择 CDS + EDS，需要支持标准 Envoy Cluster 和 ClusterLoadAssignment 的基础字段，能够提取 cluster 名称、类型、endpoint 地址、端口、健康状态等信息，并更新 Pixiu cluster endpoint。如果选择 LDS + CDS，需要支持标准 Envoy Listener 和 Cluster 的基础字段，能够识别地址、端口、filter chain 和 cluster 映射关系，并转换为 Pixiu listener / cluster。
+协议交互增强补齐请求版本、响应 nonce、ACK / NACK、错误上报、重连后的资源恢复逻辑。申请者需要通过单元测试或 mock xDS server 模拟正常响应、错误资源、重连恢复等场景，保证日志和状态符合预期。
+Dubbo / Triple 适配验证检查 xDS 标准化或 Admin 下发链路重构后，Dubbo / Triple filter、route、cluster 命名和协议字段是否仍能正确匹配。项目需要提供至少一个 Dubbo 或 Triple 场景 demo，证明增强后 Pixiu 自身场景能力没有丢失。
+测试与文档补充必要的单元测试、集成测试、mock xDS server 或示例 xDS server，并提供使用文档、支持范围说明、限制说明和 demo 配置。
+基础要求项目完成时应至少满足以下要求：
+完成 Pixiu xDS 与 Admin xDS 现状分析文档，说明 Pixiu client、Admin server、自定义资源、标准资源和 Gateway Controller 的关系。
+修复 Admin listener / cluster xDS 下发链路，使 listener / cluster 新增、修改、删除能通过 xDS 被 Pixiu 感知。
+完成 xDS 关键配置项可配置化，至少包括 xDS port、node id、etcd path。
+增加 xDS 状态诊断 API，能查询 snapshot version、资源数量、最近更新时间、最近错误和支持范围。
+至少完成 CDS + EDS 或 LDS + CDS 一条标准资源链路，使标准资源能转换为 Pixiu 内部配置并动态生效。
+完善 ACK / NACK、nonce、version、错误处理中的核心逻辑，并通过测试覆盖正常、错误和重连场景。
+完成 Dubbo 或 Triple 场景兼容性验证，确保增强后 Pixiu 自身 Dubbo / Triple 场景能力不丢失。
+提供测试、示例配置和用户文档，能按文档启动 Admin、Pixiu 和 demo。
+进阶要求在基础要求完成后，可继续尝试：
+同时支持 CDS + EDS 与基础 LDS。
+在 Admin 前端增加 xDS 状态页面。
+支持资源级 diff，展示本次 snapshot 相比上一版本的 listener / cluster 变化。
+与 Gateway Controller 输出模型对齐，复用或兼容 controller 中的中间表示。
+进度安排
+第 1 月：完成 xDS 与 Admin xDS 现状梳理；确定主链路优先级；设计 xDS 支持范围、配置化方案和状态诊断接口。
+第 2 月：重构 Admin listener / cluster snapshot 生成；修复 watch reload、资源删除、版本递增、空资源处理；补充单元测试。
+第 3 月：实现标准 CDS + EDS 或 LDS + CDS 主链路；完善 ACK / NACK、nonce、version、错误处理和重连恢复。
+第 4 月：完成 Dubbo / Triple 兼容性验证；整理 demo、文档、诊断接口说明和最终验收材料；视进度增加 xDS 状态页面。
+相关模块申请者可重点关注：
+Admin xDS server：admin/core/xds.go
+Admin 配置 API：admin/controller/configInfo/*.go
+Pixiu xDS client：pkg/config/xds
+Pixiu xDS model：pkg/config/xds/model
+Pixiu 配置模型：pkg/config
+Gateway Controller 参考：controllers/internal/ir/xds.go、controllers/internal/translator
+项目难度中等偏高
+参考方向申请者可重点关注：
+Pixiu 当前自定义 ExtensionConfig 下发链路。
+Envoy xDS LDS、CDS、EDS 基础资源模型。
+go-control-plane snapshot cache 使用方式。
+Pixiu listener / cluster manager 动态更新能力。
+Pixiu Dubbo / Triple listener、filter 和 cluster 配置。
+Pixiu Gateway Controller 中间表示和转换逻辑。","1. 形成一份 Pixiu xDS 现状与设计文档，明确当前 xDS 能力、Admin 下发链路、缺口和支持范围。
+2. Admin listener / cluster 配置能稳定通过 xDS 动态下发到 Pixiu。
+3. Pixiu 至少支持一条标准 xDS 资源链路，并能转换为内部配置。
+4. xDS stream 具备更规范的 ACK / NACK、nonce、version 和错误处理能力。
+5. Admin 提供 xDS 诊断接口，用户可以查询 snapshot、资源数量、最近错误和支持状态。
+6. 提供至少一个 Dubbo 或 Triple 场景 demo。
+7. 提交核心单测、集成测试、示例配置和使用说明。"
+9,261450009,面向图原生记忆的双时态增量整合与冲突消解研究,进阶,AI|Database|Deep Learning|Flink|Graph Database|LLM|Natural Language Processing (NLP)|Machine Learning,随着大语言模型和智能体在个人助手、企业知识管理和长期交互等场景中的应用，记忆系统不再只需要保存一段文本，还需要持续维护“事实是什么、何时成立、系统何时获知、后来是否被更正或撤销”。例如，“某人从 2024 年开始任职于 A 公司”描述的是事实在现实世界中的有效时间，而系统可能直到 2025 年才获得这条信息；如果随后收到迟到记录、更正或撤销，仅按最后写入时间覆盖旧值，将无法正确回答过去某一时刻的状态，也无法解释系统在当时为什么给出某个答案。双时态模型使用有效时间（valid time）描述事实在现实世界中的成立区间，使用系统时间（system time）描述该版本何时被系统记录和失效。它能够同时支持“现在认为有效的事实”“在某个历史时刻有效的事实”以及“系统在当时已知什么”等查询，是处理迟到事件、事实更正、撤销和冲突历史的重要基础。传统全量重算方法语义清晰，但每次更新都扫描全部事实，难以适应持续到达的事件；简单的 Last-write-wins 虽然开销低，却会丢失有效时间和证据链，无法处理乱序数据。GeaFlow 已具备图建模、图查询、多版本状态和增量图计算能力。现有 geaflow-ai 模块也已经包含本地 MemoryGraph、GraphAccessor、MutableGraph、ConsolidateFunction、ConsolidateServer、关键词索引和可变图测试，可完成图实体的扫描、增删改和关系整合。这些代码为实现独立的记忆整合原型提供了可复用入口。但当前整合过程仍以串行全图扫描和简单关系生成为主，尚未定义事件、事实版本和 Evidence/Source 的统一映射，也没有双时态状态机、迟到事件处理、冲突消解、当前/历史视图以及增量维护与全量重算的标准对照。本项目拟设计并实现一个可解释、可回放、可评测的双时态图原生记忆整合算法。项目首先建立 MemoryEvent、MemoryFact/MemoryRelation、FactVersion、Evidence 和 Source 的统一模型，将事实版本作为图中的一等对象，并使用 valid_from/valid_to 与 recorded_at/invalidated_at 两组半开时间区间分别表示有效时间和系统时间。每次新增、更正、撤销、重复或迟到事件都应产生确定性的状态转换，并保留从原始事件到事实版本及关系变化的来源链路。项目随后实现独立事件回放 Runner 和查询接口，支持 Current View、Valid-time Historical View 和 Bi-temporal As-of View。系统应保证重复事件幂等、同一事件流可确定性回放，并通过状态机不变量验证版本区间、当前版本和来源引用的一致性。对于无法自动判断真假的冲突，系统不应直接删除历史事实，而应通过 supersedes、conflicts_with、duplicate_of 等关系保留冲突历史和判定依据。,"1. 建立事件、事实版本、实体和 Evidence/Source 统一模型。
+2. 定义双时态区间、状态转换、排序规则和核心不变量。
+3. 实现新增、更正、撤销、重复和迟到事件的幂等回放。
+4. 提供 Current、Historical 和 Bi-temporal As-of 查询。
+5. 实现 Last-write-wins、单时间戳和全量重算 Oracle。
+6. 实现规则、BM25 和 MinHash/Jaccard 候选生成。
+7. 实现合并、失效、共存及版本关系维护策略。
+8. 基于 UDGA 或点中心图计算 API 实现局部增量内核。
+9. 实现受影响子图维护、阈值截断和全量回退。
+10. 输出事件、候选、规则、版本变化和查询视图 Trace。
+11. 提供 `MemoryGraph` 适配器、Java API、CLI 和示例。
+12. 接入一个固定公开子集和一个可复现合成事件流。
+13. 建立四类方法的固定 Benchmark 和至少两个消融实验。
+14. 报告正确率、冲突 F1、延迟、活跃点和消息量。
+15. 提供状态机、随机模型和 Local Mode 集成测试。
+16. 提供英文设计文档、API 文档和可复现实验报告。
+17. 可选适配 DynamicGraphState 或 RevisableState。"
+6,26e3b0006,KWDB支持MySQL核心系统视图,基础,MySQL|Database,"KWDB原生支持PostgreSQL网络协议, 但是有诸多客户希望能使用针对MySQL开发的各种应用访问KWDB且不需要改造。本课题期望使KWDB兼容原生支持MySQL的information_schema, 从而这些针对MySQL开发的应用在访问KWDB查询元数据时，可以得到与MySQL兼容的结果。","1. 检查并补充完善下列information_schema视图
+  1.1：administrable_role_authorizations
+  1.2：applicable_roles
+  1.3：check_constraints
+  1.4：column_privileges
+  1.5：column_statistics
+  1.6：columns
+  1.7：key_column_usage
+  1.8：keywords
+  1.9：kwdb_internal.partitions
+  1.10：parameters
+  1.11：processlist
+  1.12：referential_constraints
+  1.13：role_column_grants
+  1.14：role_routine_grants
+  1.15：role_table_grants
+  1.16：routines
+  1.17：schema_privileges
+  1.18：schemata
+  1.19：statistics
+  1.20：table_constraints
+  1.21：table_privileges
+  1.22：tables
+  1.23：triggers
+  1.24：user_attributes
+  1.25：user_privileges
+  1.26：view_table_usage
+  1.27：views"
+11,26c520011,VSAG支持基于随机投影树的高维度向量均匀聚类,进阶,AI|Database|Embedded Database,"背景：
+随机投影树是一种面向高维数据的空间划分结构。它通过递归选择随机投影方向、计算向量投影值并以中位数切分数据，将大规模向量集合划分为大小相近的叶节点。与按单一维度排序切分或随机分桶相比，随机投影树能够在保证分区负载均衡的同时，尽量保留高维向量的局部邻近关系，可作为并行索引构建、分片调度和后续检索算法的基础能力。
+任务目标：
+在 VSAG 中实现基于随机投影树的高维向量均匀分区能力。给定向量集合和目标桶大小 L，算法应输出多个分区及其向量标识，使分区数量接近 ceil(N/L)，每个分区的向量数不超过 L，且除总数据量不足 L 的特殊情形外，每个叶分区大小不小于 floor(L/2)。本项目仅实现和验证分区能力，不要求实现完整的基于 RPT 的检索功能。
+主要工作：
+1. 调研 VSAG 现有数据结构、构建接口和测试框架，确定 RPT 分区模块的输入、输出、内存所有权和配置方式。
+2. 实现随机投影方向生成、投影值计算、中位数或近似中位数切分、递归/迭代建树及叶节点输出；处理空输入、重复向量、维度异常和 L 取值异常等边界情况。
+3. 提供可配置的随机种子、目标桶大小、最大树深度等参数，保证相同输入与随机种子下结果可复现。
+4. 评估串行实现的构建时间、峰值内存、分区数量、各分区大小及均匀度；如条件允许，完成并行投影或分区构建优化。
+5. 在公开数据集上与随机等量分桶、按单一维度排序分桶等基线比较分区均匀度、构建开销和局部性保持能力，并形成实验结论。
+周期：
+3 个月，包含调研与接口设计、算法实现与测试、基准评测、文档和报告整理。","1. 在 VSAG 仓库提交至少 1 个可评审的代码 PR，实现 RPT 均匀分区模块，包括向量输入、目标桶大小 L、分区结果输出、随机种子和参数配置；提供单元测试、边界条件处理、接口文档及使用示例，并通过既有编译和相关测试。
+2. 对 N 个向量和桶大小 L，输出分区数应接近 ceil(N/L)；除 N 小于 L 外，每个叶分区向量数须不超过 L，且不少于 floor(L/2)，最大分区大小与最小分区大小之比不超过 2。
+3. 在 SIFT1M、GIST1M 及 Deep1B 的 1M 或 10M 子集中至少选择 2 个完成实验，并报告不同维度、数据规模和 L 取值下的构建时间、峰值内存、分区数量和分区大小分布。
+4. 与随机等量分桶、按单维排序分桶至少两种基线比较均匀度和构建开销；提交原始结果、图表、设计说明、实验报告和使用文档。"
+76,26d8e0076,面向 SkillHub 的 Agent Skill 创建与验证平台,进阶/Advanced,AI|LLM|Web Application,"1. 相关背景：
+随着大模型 Agent 和 MCP 生态的发展，Agent Skill 已成为扩展 Agent 能力、复用领域知识和沉淀工作流程的重要方式。Skill 通常由 `SKILL.md` 及配套的脚本、参考文档和资源文件组成，可以被不同 Agent Runtime 加载并用于完成特定任务。  SkillHub 是面向企业场景的开源 Agent Skill 注册和治理平台，提供 Skill 的发布、发现、版本管理、安全扫描、审核和分发能力。然而，用户从实际需求创建一个可用 Skill，仍然需要手动编写 Skill 文件、配置运行环境，并通过多次试错验证其实际效果。
+2. 已有的工作：
+SkillHub 是一个面向企业场景的 Agent Skill 注册与治理平台。项目当前已实现 Skill 包上传、包结构校验、SKILL.md 元数据解析、版本管理、命名空间与权限治理、安全扫描、审核发布、搜索和下载等基础能力，并提供配套的后端服务、前端页面和开放 API。  在生态集成方面，SkillHub 已提供 SkillHub CLI 和 ClawHub 兼容接口，可支持 OpenClaw 等兼容客户端接入；同时，项目已具备与 Astron Agent 等 Agent 生态集成的基础。现有系统已覆盖 Skill 从上传、版本创建、包校验、安全扫描到审核发布的主要管理流程。
+3. 存在的不足：
+目前 SkillHub 缺少面向 Skill 作者的统一创建和验证入口。用户难以将自然语言需求转化为结构化 Skill，也缺少对 Skill 文件结构、触发条件、工具调用和实际执行效果的系统性验证。  现有 Skill 创建过程与运行环境之间联系不足。用户通常需要在不同工具之间切换，手动加载 Skill、运行 Agent、查看日志并分析失败原因，验证结果也难以与 SkillHub 的版本和发布流程关联起来。
+4. 希望改进的点：
+本项目希望设计并实现一个面向 Skill 作者的创建与验证平台，支持用户从需求描述开始创建 Skill 草稿，编辑 SKILL.md 及配套资源，并关联 Agent、工具、MCP 和运行环境。  平台应支持运行验证任务，展示 Agent 消息、工具调用、执行日志和结果信息，并根据验证结果定位问题、生成修复建议和重新验证。验证合格后，平台应能够将 Skill 草稿提交为 SkillHub 版本，并衔接现有的安全扫描、审核和发布流程。
+5. 最终实现的目标：
+完成 Agent Skill 从需求描述、草稿创建、运行验证、问题修复到 SkillHub 版本提交的最小闭环。  最终用户能够在一个统一的平台中创建符合规范的 Agent Skill，在受控运行环境中验证其基本行为，根据验证结果进行修改和回归验证，并将合格结果纳入 SkillHub 现有的版本管理、安全扫描、审核和发布流程。","1. 支持技能草稿编辑、资源配置、受控验证及结构行为校验
+  1.1. 支持创建、编辑和保存 Skill 草稿，生成符合规范的 SKILL.md 文件
+  1.2. 支持生成和管理配套资源文件，支持配置 Agent、工具或 MCP 连接
+  1.3. 支持在受控环境中执行验证任务，支持展示执行日志和调用轨迹
+  1.4. 支持校验 Skill 结构和元数据，支持验证 Skill 的实际运行行为
+2. 支持Skill定位修复、差异确认、重验留痕、提交发布及示例文档
+  2.1. 支持定位失败步骤并生成修复建议，支持预览修改差异并确认应用
+  2.2. 支持修改后重新执行验证任务，支持保存 Skill 版本和验证历史
+  2.3. 支持将合格 Skill 提交至 SkillHub，联动 SkillHub 的扫描、审核和发布流程
+  2.4. 提供示例 Skill 和配套验证用例，提供设计、部署和测试文档"
+90,2632c0090,为 GreptimeDB Metasrv 实现基于对象存储的元数据后端与 Leader 选举,进阶/Advanced,Database,"相关背景： GreptimeDB 以对象存储作为主要数据存储层，但 Metasrv 的元数据存储与 Leader 选举目前仍依赖 etcd 或关系数据库（PostgreSQL/MySQL）。这意味着即使数据层已经实现存算分离，高可用部署仍需要额外维护一套有状态元数据组件。近年来主流对象存储已经提供条件写能力，例如 S3 的 If-None-Match / If-Match、GCS 的 generation 前置条件、Azure Blob 的 ETag 条件写等，使得在对象存储提供的单对象原子条件写之上构建一致性元数据服务成为可能。如果能够将 Metasrv 的元数据存储和 Leader 选举也建立在对象存储之上，GreptimeDB 可以进一步实现仅依赖对象存储的高可用部署，降低部署和运维复杂度。已有的工作： GreptimeDB 中 src/common/meta/src/election.rs 已定义 Election trait，src/common/meta/src/kv_backend.rs 已定义 KvBackend trait，包括 range / prefix scan、put / batch、CAS，以及承载多 key 事务的 TxnService，目前已有 etcd 和关系数据库实现可以参考。GreptimeDB 已通过 OpenDAL 统一访问 S3、GCS、Azure Blob、阿里云 OSS 等对象存储。本项目将在 OpenDAL 提供的对象存储访问及条件写能力之上实现新的 Meta Backend，而不是直接依赖特定云厂商 SDK。存在的不足： 目前 GreptimeDB 尚不存在完全基于对象存储的 Metasrv 元数据后端。对象存储与 etcd 的语义存在明显差异：通常只提供单对象级条件写，不提供跨对象事务、服务端 TTL、Watch 等能力，也不适合简单地将每个 KV 映射为一个对象。因此，需要在对象存储提供的最小原子操作之上设计适合元数据访问模式的数据结构和并发控制机制，并系统性验证在节点崩溃、请求结果不确定、网络分区以及旧 Leader 恢复等场景下的正确性。希望改进的点： 按照以下设计实现基于对象存储的实验性 Meta Backend：
+基于 OpenDAL 的对象存储原子操作层 基于 OpenDAL 封装对象读取、创建、条件更新和条件删除等基本操作，并利用 ETag / version / generation 等版本信息实现 CAS 语义。首先支持 S3 与 MinIO，同时调研和验证 GCS、Azure Blob、阿里云 OSS 等后端条件写语义的差异。
+基于 B-link Tree 的元数据 KV 存储 在对象存储之上实现持久化 B-link Tree（Blink Tree），以 Tree Node 作为对象存储的基本物理单元，而不是采用简单的 key-per-object 模型。通过节点的 high_key 与 right_sibling 结构支持并发访问和节点分裂，并使用单对象 CAS 完成节点的原子修改。
+实现 point get、put、delete、range / prefix scan 等 KvBackend 所需操作，并处理节点 split、父节点修复、根节点变化以及操作中途崩溃后的恢复，使树在并发修改和临时不一致状态下仍保持可搜索性。
+事务与并发控制 在 B-link Tree 和对象存储单对象 CAS 的基础上实现 TxnService 所需的事务语义。重点处理跨节点操作、并发冲突、操作幂等性以及请求返回结果不确定（in-doubt）等情况，保证事务不会出现部分生效。
+Leader Election 与 fencing 基于对象存储条件写实现 Leader Election。使用租约对象和 CAS 完成竞选与续约，并通过 epoch / fencing token 防止已经失去租约的旧 Leader 恢复后继续执行写操作。租约超时模型需要明确时钟偏移假设，租约时长与 follower 竞选间隔可配置。
+后台维护与 GC 实现 B-link Tree 运行过程中产生的临时对象、操作记录以及废弃节点的回收机制，并提供必要的后台维护任务，保证长期运行后对象数量和存储成本可控。
+正确性与故障验证 复用 GreptimeDB 已有的 KvBackend 与 Election 测试，并新增针对对象存储 Backend 的故障与混沌测试，包括进程暂停、网络分区、CAS 请求结果不确定、节点在 Tree Split 过程中崩溃以及旧 Leader 恢复等场景。
+重点验证：
+不出现两个能够同时提交写入的有效 Leader；
+B-link Tree 在任意可恢复的中间状态下仍保持搜索正确性；
+崩溃恢复后已提交数据不会丢失；
+Txn 不出现部分生效；
+重复执行恢复操作具有幂等性。
+最终项目实现的目标： 提交可合入 GreptimeDB 的实验性 Object Storage Meta Backend，通过配置开关启用，并完成：
+基于 OpenDAL 的对象存储原子条件写抽象；
+基于 B-link Tree 的持久化 KvBackend；
+满足 TxnService 语义的事务实现；
+基于 lease + fencing 的 Election 实现；
+B-link Tree 的 split、恢复及 GC 机制；
+S3 / MinIO 的完整测试，并记录 GCS、Azure Blob、阿里云 OSS 条件写行为差异；
+配置项、部署方式和设计文档；
+KvBackend、Txn 与 Election 既有测试及新增混沌测试；
+与 etcd backend 的实测对比，包括 DDL 延迟、批量 Region Failover 的端到端耗时、对象存储请求数量及成本估算。
+最终目标是在不依赖 etcd、PostgreSQL 或 MySQL 等额外有状态组件的情况下，仅依赖 GreptimeDB 已有的对象存储基础设施运行高可用 Metasrv，并验证基于对象存储构建元数据服务在正确性、性能和成本上的可行性。","1. 基于 OpenDAL 实现对象存储条件写原子操作层；
+2. 实现基于 B-link Tree 的持久化元数据 KvBackend；
+3. 实现满足 TxnService 语义的多 key 事务；
+4. 实现基于租约与 fencing 的 Leader 选举；
+5. 实现树节点分裂恢复与废弃对象回收机制；
+6. 通过既有测试套件并新增故障混沌测试；
+7. 输出与 etcd 后端的性能与成本对比报告；
+8. 编写配置说明、部署方式与设计文档。"
+32,269f70032,Pixiu Admin 配置模型重构与多协议场景配置化增强,进阶,Kubernetes,"项目背景Dubbo-Go-Pixiu 当前已经具备较丰富的网关能力，包括 HTTP、gRPC、Dubbo2、Triple 的代理与协议转换能力，也支持 HTTP 到 Dubbo 泛化调用、Nacos / ZooKeeper 注册中心适配、Gateway Controller、Pixiu Policy 等能力。与此同时，Pixiu-Admin 提供了 Web 页面和 REST API，用于管理 Pixiu 网关配置。
+但从使用体验和工程结构看，Pixiu-Admin 仍比较简陋。很多能力虽然在 Pixiu 网关侧已经存在，但在 Admin 中缺少清晰、可配置、可发布、可诊断的管理入口。用户往往仍需要理解底层 YAML 结构并手写配置；部分字段、模板、默认值和页面选项写死在代码中；发布区 / 未发布区流程不完整；新增协议、filter 或治理能力时，也缺少统一扩展方式。
+本项目希望围绕 Pixiu-Admin 的配置管理能力进行重构：建立统一配置对象模型，完善校验、草稿、diff、发布、回滚等流程，并把 Pixiu 已有的 HTTP -> Dubbo 泛化调用、应用级服务发现、多协议入口等能力通过 Admin 进行配置化管理。多协议能力在本题中不作为“新建完整治理模型”的主线，而是作为 Admin 重构后的场景化验证和扩展方向。
+项目目标完成 Pixiu-Admin 配置管理能力的基础重构，重点包括：
+梳理 Pixiu-Admin 后端 API、前端页面、etcd 存储、发布区 / 未发布区、配置对象和 Pixiu 网关生效链路。
+设计统一配置对象模型，覆盖 Resource、Method、Listener、Cluster、PluginGroup、RateLimiter、OPA 等核心配置。
+支持配置创建、修改、校验、草稿保存、diff 预览、发布、版本记录、回滚和删除保护。
+将协议类型、filter 类型、默认值、配置模板、etcd path、发布路径等集中注册或配置化，减少硬编码。
+重构核心管理页面，使常用配置可以通过结构化表单完成，同时保留 YAML / JSON 高级编辑能力。
+将 HTTP -> Dubbo 泛化调用、Dubbo registry / 应用级服务发现相关能力作为 Admin 配置场景显式支持。
+将 Dubbo2 / Triple / HTTP / gRPC 控制在配置模板和演示场景层面，不要求完成完整多协议统一服务治理模型。
+项目边界本项目需要特别注意边界：
+不重写 Pixiu 网关核心。本项目聚焦 Admin 配置管理，不重写 listener、router、cluster manager、filter chain 等核心网关逻辑。
+不重复实现协议代理。HTTP、gRPC、Dubbo2、Triple 代理和泛化调用能力已有基础，本项目重点是让这些能力能通过 Admin 配置、校验、发布和验证。
+不完整实现标准 xDS。xDS 协议兼容性和 Admin xDS 下发链路重构放在 pixiu1，本项目只依赖其下发能力完成配置生效验证。
+不做完整商业化控制台。不要求多租户、复杂 RBAC、审计报表等企业级控制台能力。
+不把 HTTP / gRPC 纳入基础要求。HTTP / gRPC 可作为进阶扩展验证。
+与 pixiu1 的拆分关系Admin 重构整体拆成两个 OSPP 题目。
+pixiu1 聚焦 xDS 动态下发链路，负责 Admin xDS server、Pixiu xDS client、snapshot、标准资源兼容和诊断能力。
+pixiu2 聚焦 Admin 配置模型重构，负责 Resource、Method、Listener、Cluster、PluginGroup、RateLimiter、OPA 等配置对象的统一管理、校验、草稿、diff、发布、回滚、API 风格和核心页面改造。pixiu2 可以使用 pixiu1 提供的稳定动态下发链路验证 Admin 配置发布后能在 Pixiu 中生效。
+配置模型重构示例当前 Admin 更偏“直接编辑 Pixiu 底层配置片段”。例如 HTTP 到 Dubbo 泛化调用通常需要用户手写 Resource / Method 配置：
+本项目希望在 Admin 侧提供更高层、更可校验的配置对象。例如：
+该模型的目标不是要求新增 Kubernetes CRD，而是在 Admin 内部形成“高层配置对象 -> 校验 -> 转换 -> 预览 -> 发布 -> Pixiu 生效”的流程。最终仍可以转换为 Pixiu 当前可执行的 Resource、Method、Listener、Cluster 等配置。
+重点场景本项目需要明确覆盖两个 Pixiu 已有但尚未在 Admin 中系统化配置的核心场景。
+HTTP -> Dubbo 泛化调用Pixiu 已支持通过 interface、method、group、version、types、values 动态调用 Dubbo 服务。本项目不重复实现泛化调用，而是在 Admin 中提供结构化配置、参数映射校验、模板生成、发布和端到端验证。项目完成后，用户应能通过 Admin 配置一个 HTTP API，将请求参数映射到 Dubbo 泛化调用参数，并发布到 Pixiu 生效。
+应用级服务发现Pixiu 已支持 Nacos / ZooKeeper Dubbo registry adapter，并具备 application / interface 发现基础。本项目不重复实现注册中心监听，而是设计 Admin 如何展示或引用应用级服务发现结果，辅助生成 cluster、route 或 Dubbo 调用目标配置。项目完成后，Admin 应能说明并验证如何基于 application、interface、metadata 等信息辅助生成 Pixiu 配置。
+多协议配置模板Pixiu 已有 HTTP、gRPC、Dubbo2、Triple 相关能力。本项目只提供可扩展模板或示例，不要求完成完整统一服务治理模型。基础阶段优先支持 HTTP -> Dubbo 泛化调用和 Dubbo / Triple 相关配置示例，HTTP / gRPC 纳入统一配置视图放在进阶要求中。
+主要工作
+Admin 现状梳理与设计梳理 admin/controller、admin/logic、admin/dao、admin/web、配置文档和当前页面，画出配置从前端、REST API、etcd、发布区到 Pixiu 生效的流转图。申请者需要提交设计文档，说明现状问题、目标模型、模块边界、与 pixiu1 的依赖关系和 4 个月交付范围。
+统一配置对象模型整理 Resource、Method、Listener、Cluster、PluginGroup、RateLimiter、OPA 等对象的元信息、ID / name 规则、字段定义、默认值和生命周期。项目应形成统一对象定义或注册表，使核心对象具备一致的查询、创建、更新、删除、校验和存储规则。
+配置校验与默认值增加服务端校验，包括 path、HTTP method、listener 地址端口、cluster endpoint、Dubbo interface / method / group / version、参数映射、超时、filter 名称等。错误配置不能发布，并需要返回明确错误信息。默认值应集中管理，避免散落在前端页面、后端 handler 或转换逻辑中。
+草稿、diff、发布、回滚完善未发布区 / 发布区流程，补齐 Method 发布 TODO，支持发布前 diff、发布版本记录、回滚上一版本和删除保护。项目完成后，应能通过 API 完成草稿保存、diff 查看、发布、版本查询和基础回滚。
+配置项可配置化将协议类型、filter 类型、默认 listener / cluster 模板、etcd path、发布区 / 未发布区路径、页面选项等集中配置或注册。新增协议或 filter 类型时，不应再需要修改多处硬编码分支。
+HTTP -> Dubbo 泛化调用配置化为泛化调用提供 Admin 结构化配置能力，覆盖 application、interface、method、group、version、cluster、参数映射和类型配置。用户应能通过 Admin 创建 HTTP -> Dubbo 调用配置，完成校验、预览、发布，并通过 Pixiu 请求验证。
+应用级服务发现辅助配置基于 Pixiu 已有 registry adapter，设计 Admin 如何展示或引用 application / interface / metadata 信息，并辅助生成 cluster 或 route 配置。项目至少需要完成一个应用级服务发现结果到 Admin 配置目标的 demo 或原型。
+前端核心页面重构优先重构 Mapping、Listener、Cluster、发布管理页面。页面需要支持结构化表单 + YAML / JSON 高级编辑两种方式，并提供字段提示、错误提示、diff 预览和发布状态。基础要求中至少完成两个核心页面。
+多协议配置模板扩展弱化多协议统一治理，只提供 Dubbo2 / Triple / HTTP / gRPC 的配置模板注册机制或示例。基础阶段优先 Dubbo 泛化调用和 Dubbo / Triple。HTTP / gRPC 作为进阶验证，不放入基础要求。
+测试与文档
+补充后端单测、配置发布集成测试、前端使用说明和场景 demo 文档。
+基础要求项目完成时应至少满足以下要求：
+完成 Pixiu-Admin 现状分析与配置模型设计文档，说明 Admin 后端、前端、etcd、发布流程和 Pixiu 生效链路。
+整理核心配置对象模型，Resource、Method、Listener、Cluster 至少四类对象具备统一字段规则、默认值和生命周期说明。
+完成核心配置校验，错误 YAML、缺失必填字段、非法端口、非法 route、非法 Dubbo 调用配置不能发布。
+完善发布流程，支持草稿、diff、发布、发布版本记录，并补齐 Method 发布流程。
+支持基础回滚，至少支持回滚到上一发布版本。
+完成关键配置项可配置化，协议类型、filter 类型、默认模板、etcd path、发布路径等不再分散硬编码。
+支持 HTTP -> Dubbo 泛化调用的 Admin 配置化，能通过 Admin 创建、校验、发布 HTTP -> Dubbo 泛化调用配置。
+明确应用级服务发现配置场景，能说明并验证 Admin 如何引用或展示 application / interface / metadata 结果。
+重构至少两个前端核心页面，Mapping、Listener、Cluster、发布管理中至少两个页面具备结构化表单、校验提示和发布反馈。
+完成端到端 demo，从 Admin 配置、发布到 Pixiu 请求转发成功的链路可运行。
+不破坏现有 Admin 使用方式，原有配置读取、写入和基础页面仍可使用。
+进阶要求在基础要求完成后，可继续尝试：
+增加 Dubbo / Triple 配置模板，提供 Dubbo2 到 Triple 或 Triple 服务入口配置示例。
+支持 HTTP / gRPC 纳入统一配置视图验证，将 HTTP 或 gRPC 作为 Admin 配置对象的一种入口或目标进行验证。
+增加多协议迁移示例，基于 Pixiu 已有能力展示 Dubbo2 到 Triple 的配置化迁移示例，但不要求完整治理闭环。
+增加配置变更审计，记录操作者、变更时间、变更内容和发布说明。
+与 Gateway Controller 配置格式对齐，探索 Admin 配置模型与 Kubernetes Gateway API / Pixiu Policy 的转换关系。
+进度安排
+第 1 月：完成 Admin 现状梳理；设计配置对象模型、字段校验、默认值机制、key schema、发布流程和页面重构范围。
+第 2 月：实现后端配置模型整理、校验、默认值集中管理；完善 Resource、Method、Listener、Cluster 的 CRUD 一致性；补齐草稿、diff、发布、Method 发布和版本记录。
+第 3 月：实现回滚和删除保护；完成 HTTP -> Dubbo 泛化调用 Admin 配置化；设计并实现应用级服务发现辅助配置原型；开始前端核心页面重构。
+第 4 月：完成前端核心页面、端到端 demo、测试、文档和验收材料；视进度补充 Dubbo / Triple 或 HTTP / gRPC 配置模板。
+相关模块申请者可重点关注：
+Admin 后端入口：cmd/admin/admin.go
+Admin server 初始化：admin/core/server.go、admin/core/server_init.go、admin/initialize/router.go
+Admin 配置 API：admin/controller/configInfo/*.go
+Admin 业务逻辑：admin/logic
+Admin 存储层：admin/dao
+Admin 前端：admin/web
+Pixiu 配置模型：pkg/config
+HTTP -> Dubbo 调用链路：pkg/filter/http/remote、pkg/client/dubbo
+Dubbo registry adapter：pkg/adapter/dubboregistry","1. 形成一份 Admin 配置模型设计文档，包含现状分析、问题清单、目标模型、字段规则、发布流程和扩展机制。
+2. 核心配置具备一致的 CRUD、校验、默认值、存储、发布和回滚能力。
+3. 用户能通过 Admin 配置并发布 HTTP -> Dubbo 泛化调用场景。
+4. Admin 能展示或引用应用级服务发现结果辅助生成配置。
+5. 至少两个核心页面完成结构化配置、校验提示、diff 预览或发布反馈。
+6. 提供 Admin 配置、发布、Pixiu 生效、请求验证的完整示例。
+7. 提交单元测试、集成测试、用户文档、开发文档和示例配置。"
+28,264430028,完善 AT 模式多 DB 支持，对齐 Seata Java 实现,进阶,Database|MySQL|PostgreSQL,"（1）业界背景Seata AT 模式需要在业务 SQL 执行前后生成数据镜像和 Undo Log，并在二阶段完成回滚或清理。不同数据库在 SQL 方言、占位符、标识符、主键生成、元数据查询及 Undo SQL 上存在显著差异，多数据库支持是 Go 客户端进入异构数据库场景的基础能力。
+（2）已有工作Seata Java 已形成 SQL Recognizer、TableMetaCache、Insert Executor、UndoLogManager 和 UndoExecutorHolder 等可扩展机制，覆盖 10 类数据库。Seata Go 已具备 MySQL 完整链路，并新增 PostgreSQL 核心 DML、$n 占位符、RETURNING、元数据和 Undo 支持，相关目标包单元测试当前通过。
+（3）存在不足Go 的驱动描述、SQL 解析器和部分 Undo Builder 仍为全局或硬编码实现；多语句、Update Join、锁键、关键字转义等路径大量固定使用 MySQL。Go 仅提供 MySQL 版 undo_log.sql，缺少多数据库脚本、能力矩阵和 CI 数据库测试矩阵。
+（4）希望改进点建立按数据库类型注册的 AT 方言能力层，统一驱动、解析、占位符、转义、元数据、主键生成、Undo 构建与回滚执行。必做 MariaDB、PolarDB-X、OceanBase MySQL 模式，并加固 PostgreSQL；Oracle、DM、Kingbase、Oscar、SQL Server 作为后续扩展目标。
+（5）最终目标新增数据库能够完成连接注册、核心 DML 拦截、前后镜像、分支注册、全局提交和全局回滚，形成可复用的多数据库扩展规范、自动化测试、初始化脚本、使用文档及可审查 PR。","1. 输出 Java/Go AT 数据库、SQL、元数据、Undo 和测试能力矩阵及设计文档。
+2. 完成多数据库驱动与 AT 方言注册机制，清理核心路径中的硬编码 MySQL 逻辑。
+3. 端到端支持 MariaDB、PolarDB-X、OceanBase MySQL 模式，并补齐 PostgreSQL 多语句、锁键、转义和 Undo 差距。
+4. 数据库支持核心四类 DML、同类型多条 UPDATE/DELETE；MySQL 兼容族支持 Duplicate Key Update 和 Update Join。
+5. 提供各数据库 undo_log 初始化脚本、快速开始、限制清单、示例及 Apache-2.0 合规 PR。"
+87,2672e0087,dragonfly p2p传输支持RDMA,进阶,TCP/IP|CDN|Kubernetes,"Dragonfly 目前支持通过 TCP、QUIC 等协议进行数据分发，能够满足大部分常规需求。在 AI 模型、数据集分发等高吞吐、低延迟场景中，传统网络传输路径中的协议处理、系统调用及数据搬运可能带来较高的 CPU 开销，限制具备高速网络设备的集群发挥其性能。
+RDMA 能够通过内核旁路、直接访问已注册内存等机制减少数据传输开销，适用于配备 RoCE 或 InfiniBand 网卡的同数据中心集群。本项目计划为 Dragonfly Peer 节点增加基于 libfabric 的 RDMA 数据传输支持，使下游 Peer 能够在双方具备相应能力时，通过 RDMA 下载数据分片。
+项目以 Rust 为主要开发语言，通过 FFI 调用 libfabric，完成通信资源管理、内存注册、异步完成事件处理，以及与 Dragonfly 现有分片下载流程的集成。实现应优先覆盖一种经过真实硬件验证的 RDMA 配置，例如基于 verbs provider 的 RoCEv2 或 InfiniBand 环境，不要求在本周期内适配全部 provider。
+当上游 Peer 声明支持 RDMA 时，下游 Peer 应根据本地设备、provider 和协议能力判断是否使用 RDMA。对不支持 RDMA、连接建立失败或传输异常的情况，应提供明确的错误处理和可配置的回退机制，保证现有非 RDMA 数据分发流程正常工作。
+底层通信库统一采用 libfabric。 对社区讨论中涉及的 Vortex 协议，应在设计阶段明确其适配或替换方案、消息语义和兼容边界，并经社区评审确认，不能将更换底层库直接视为已经实现协议兼容。","1.‌RDMA 传输功能
+完成基于 libfabric 的 Peer 间分片传输，至少包括：
+RDMA 能力发现、协议声明及传输方式选择。•Peer 间连接建立、复用、关闭和异常清理。分片请求、元数据交换及数据传输。分片长度、边界和完整性校验。超时、连接中断、远端退出等异常处理。RDMA 不可用或传输失败时，按配置回退至现有 TCP 传输路径，或返回明确错误，避免无限重试。提供启用开关、设备或 provider 选择、超时等必要配置，以及传输错误和资源使用情况的可观测信息。
+
+2.性能测试要求：
+TCP 与 RDMA 使用相同服务器、数据源、网络条件及校验策略。建议覆盖 64 KiB、1 MiB、4 MiB、16 MiB 分片，以及 1、8、32 并发请求。选定明确的参考负载用于验收，例如 4 MiB 分片、32 并发；其他组合用于分析性能边界。每组测试至少重复 3 次，报告统计结果及波动情况。记录代码版本、libfabric 版本、provider、CPU 架构、网卡型号、链路速率及关键配置。"
+3,267bf0003,为 AReno 增加 OPD 算法支持：接入 On-Policy Distillation 训练流程,基础/Basic,AI|LLM,"AReno 是一个面向大模型后训练的开源框架，项目希望把训练框架、推理引擎放在同一套基础设施中，实现训推一体，降低开发者搭建 SFT、DPO、PPO、GRPO/GSPO 等训练任务的成本。
+当前 AReno 已经有算法注册机制，训练命令可以通过 --algo 选择不同算法。已有算法覆盖了 SFT、DPO、PPO、GRPO、GSPO 等常见后训练方式，但还没有支持 OPD。
+这里的 OPD 指 On-Policy Distillation。它的基本思想是：先让当前或近期的 student policy 生成回答，再用 teacher、reference model 或 self-teacher 对这些回答中的 token 给出更密集的监督信号，最后把这些信号转化为学生模型的训练 loss。相比只依赖最终 reward 的 RL 算法，OPD 更强调“在当前策略实际到达的状态上”提供 token-level 或 sequence-level 的蒸馏监督。
+本项目希望学生在 AReno 中新增一个基础版 OPD 算法支持。项目重点是在现有算法体系上完成一个清晰、可测试、可运行的算法接入：
+增加 OPD 需要的配置参数；
+复用现有 rollout 和 logprob 计算能力；
+实现一个基础的 token-level distillation loss；
+提供一个小规模可运行示例；
+补充文档和测试。
+项目完成后，用户可以通过类似下面的命令选择 OPD：","1.在AReno仓库实现完整的OPD算法，
+  1.1 增加OPD算法注册
+  1.2 增加配置参数
+  1.3 实现 OPD loss
+  1.4 接入 rollout 和 teacher 打分流程
+2. 完善测试和文档。
+  2.1. 完整的测试
+  2.2. 文档"
+103,267600103,为 llama.cpp RISC-V 后端实现 MTP（多 Token 预测）推理加速,进阶/Advanced,Chip Design/Verification|AI|LLM,"涉及算子：CONCAT、GET_ROWS、MUL、SIGMOID（门控）、RMS_NORM、ROPE、FLASH_ATTN_EXT、MUL_MAT、MUL_MAT_ID（MoE 专家 GEMM）、CPY/CONT 等常规 ggml 算子。投机解码框架负责调度：每步执行一次这张图产出 draft token，主模型批量验证后决定接受数量。因此，本项目在工程上与""为后端添加/优化其他 ggml 算子""完全同构——不需要改动框架层，只聚焦后端算子工作，分四步走：
+功能打通（算子覆盖）：在 RISC-V 上跑通 MTP 路径（可先用 QEMU 仿真，无需板卡），确认 graph_mtp 的每个节点都命中 ggml-spacemit kernel 而非回退到通用 CPU 路径；补齐缺失算子或未覆盖的形状/量化分支。
+负载画像：MTP draft 阶段本质是 batch=1 的 decode——GEMV 型、访存密集；且 MTP 头拥有独立于主模型的权重张量（eh_proj、MTP 层权重、shared head）。分析这些新张量是否已享受 repack 与 IME kernel 覆盖，用 perf 找出热点与回退点。
+算子优化：遵循 ggml-spacemit 既有模式做针对性优化——为 MTP 权重形状启用 repack/量化布局、扩展 IME1/IME2 的 GEMV/GEMM kernel 覆盖、必要时做算子融合等。
+验证与度量：test-backend-ops 算子正确性验证 + llama-server 对比开关 MTP 的吞吐与接受率，迭代优化。
+总的来说：MTP 加速在工程上等价于""为一张新计算图补齐并优化后端算子""，完全遵循仓库成熟的 kernel 开发路径，不涉及框架级改动。","1. 功能交付：--spec-type draft-mtp --spec-draft-n-max 2/3 在 ggml-spacemit 后端正确可用：投机解码输出与逐 token greedy 输出语义等价，MTP 路径涉及的算子通过 test-backend-ops 正确性测试。
+2. 完整代码提交：分阶段、可评审的 commit 序列，以 PR 形式合入 spacemit-com/llama.cpp（英文 commit message，遵循仓库规范），做到每个 commit 职责单一、便于回溯。
+3. 代码讲解：配套技术文档或线上讲解，覆盖：MTP 计算图结构与调用链（qwen35moe.cpp / common/speculative.cpp）、ggml-spacemit 后端架构与 kernel 注册机制、每个优化点的动机与原理。
+4. 性能对比报告：同一模型/量化/线程/上下文配置下，""开启 MTP vs 关闭 MTP""（即有无本项目代码的区别）的完整对比：
+  - 指标：token 生成吞吐（t/s）、draft 接受率（acceptance rate）、端到端时延（wall time）；
+  - 工具：llama-server 统计输出（llama-bench 不支持投机解码路径，可参考上游 PR #22673 作者的测试脚本思路：https://gist.github.com/am17an/228edfb84ed082aa88e3865d6fa27090）；
+  - 报告需附 profile 分析（各算子/各阶段耗时占比、热点函数、逐项优化归因），并写明测试环境与可复现命令。"
