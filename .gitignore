@@ -1,0 +1,17 @@
+# 爬到的数据
+*.csv
+*.xlsx
+
+# 生成的图片
+*.png
+*.jpg
+
+# 敏感信息
+cookie*.json
+cookies.json
+.env
+*.key
+
+# 缓存
+__pycache__/
+.ipynb_checkpoints/
