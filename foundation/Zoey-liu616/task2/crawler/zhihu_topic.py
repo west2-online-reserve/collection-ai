@@ -1,12 +1,14 @@
-from DrissionPage import Chromium, ChromiumOptions
+import argparse
 import time
 import json
 from urllib.parse import urljoin, urlsplit
-from local_records import PRIVATE, ROOT, private_csv, read_csv, redact_contacts, write_csv
+from local_records import DEVELOPMENT, PRIVATE, ROOT, read_csv, redact_contacts, write_csv
 
 
 def question_url(link):
-    parsed = urlsplit(urljoin("https://www.zhihu.com/", link or ""))
+    if not isinstance(link, str):
+        return ""
+    parsed = urlsplit(urljoin("https://www.zhihu.com/", link))
     prefix = "/question/"
     path = parsed.path.rstrip("/")
     if parsed.hostname == "www.zhihu.com" and path.startswith(prefix) and path[len(prefix):].isdecimal():
@@ -61,7 +63,11 @@ def read_answer(answer, url, answer_list):
     button = answer.ele(expand,timeout=0.5)
     if button:
         button.click()
-        if answer.ele(expand,timeout=0.5):
+        for _ in range(8):
+            time.sleep(0.25)
+            if not answer.ele(expand, timeout=0.1):
+                break
+        else:
             return link, ""
     truncated = answer.ele('x:.//*[contains(@class,"RichContent--unexpand")]',timeout=0.5)
     if truncated:
@@ -99,136 +105,213 @@ def public_row(row, answer_list):
     }
 
 
-if __name__ == '__main__':
-    fieldnames = ["问题标题","问题链接","问题描述","回答信息"]#存放所有列名的列表
-    output = ROOT / "zhihu_topic.csv"
-    private_csv(output)
-    progress_path = PRIVATE / "zhihu_verified.csv"
-    public_rows = {url: row for row in read_csv(output) if (url := question_url(row["问题链接"]))}
-    progress = {url: row for row in read_csv(progress_path) if (url := question_url(row["问题链接"]))}
-    completed_urls = {url for url, row in public_rows.items() if len(saved_answers(row, url)) == 10}
-    for url, row in progress.items():
-        previous = public_rows.get(url, {})
-        answer_list = saved_answers(previous, url)
-        for link, content in saved_answers(row, url).items():
-            answer_list.setdefault(link, content)
-        if len(answer_list) >= 10 and url not in completed_urls:
-            row = {**row, "问题描述": row["问题描述"].strip() or previous.get("问题描述", "")}
-            public_rows[url] = public_row(row, answer_list)
-            completed_urls.add(url)
-            write_csv(output, fieldnames, public_rows.values())
+FIELDS = ["问题标题", "问题链接", "问题描述", "回答信息"]
+TOPIC = "https://www.zhihu.com/topic/19554298/top-answers"
+OUTPUT = ROOT / "zhihu_topic.csv"
+CACHE = PRIVATE
+PROGRESS = CACHE / "zhihu_verified.csv"
 
-    missing_descriptions = {url for url in completed_urls if not public_rows[url]["问题描述"].strip()}
-    if len(completed_urls) < 20 or missing_descriptions:
-        options = ChromiumOptions().set_local_port(9335).set_user_data_path(str(PRIVATE / "zhihu-browser"))
-        browser = Chromium(options)#连接独立浏览器
-        tab = browser.latest_tab#访问网页
-        question_list = [{"url": url, "title": row["问题标题"]}
-                         for url, row in {**progress, **public_rows}.items()]
-        seen_urls = {item["url"] for item in question_list}
 
-        if len(question_list) < 20:
-            tab.get('https://www.zhihu.com/topic/19554298/top-answers')
-            time.sleep(5)
-            print(tab.title)
-            for i in range(25):
-                questions = tab.eles(
-                    'x://div[@itemprop="zhihu:question"]'
-                    )#获取所有问题区域
+def merge_rows(*sources):
+    rows = {}
+    for source in sources:
+        for row in source:
+            url = question_url(row.get("问题链接"))
+            if not url:
+                continue
+            old = rows.setdefault(url, {"问题链接": url, "问题标题": "", "问题描述": "", "answers": {}})
+            for field in ("问题标题", "问题描述"):
+                old[field] = old[field] or (row.get(field) or "").strip()
+            # 旧 CSV 的回答没有可靠分界，保留问题，不能按换行猜回答数。
+            for link, text in saved_answers(row, url).items():
+                if len(old["answers"]) < 10:
+                    old["answers"].setdefault(link, text)
+    return rows
 
-                for question in questions:
-                    link = question.ele('x:./meta[@itemprop="url"]',timeout=1)
-                    name = question.ele('x:./meta[@itemprop="name"]',timeout=1)
-                    if not link or not name:
-                        continue
-                    url = question_url(link.attr("content"))#问题链接
-                    title= name.attr("content")#问题标题
 
-                    if not url or not title or url in seen_urls:
-                        continue
+def complete(row):
+    return bool(row["问题标题"]) and len(row["answers"]) == 10
 
-                    seen_urls.add(url)
 
-                    question_list.append({
-                        "url":url,
-                        "title":title
-                        })
+def report(rows):
+    selected = list(rows.values())[:20]
+    counts = [len(row["answers"]) for row in selected]
+    print(f"达标 {sum(map(complete, selected))}/20 题，可核验回答 {sum(counts)}/200")
+    print("按题统计", counts, flush=True)
 
-                print("当前问题数量：",len(question_list))
 
-                if len(question_list)>=20:
+def validate(records):
+    """直接校验正式文件，避免合并断点或截取前十条后掩盖错误。"""
+    if len(records) != 20:
+        raise ValueError(f"应有 20 行问题，实际 {len(records)} 行")
+    questions, answer_ids, texts = set(), set(), set()
+    for i, record in enumerate(records, 1):
+        url = question_url(record.get("问题链接"))
+        if not url or url in questions or not (record.get("问题标题") or "").strip():
+            raise ValueError(f"第 {i} 题标题为空、链接无效或问题重复")
+        questions.add(url)
+        try:
+            raw = json.loads(record.get("回答信息") or "")
+        except ValueError:
+            raise ValueError(f"第 {i} 题缺少结构化回答，请重新采集") from None
+        answers = saved_answers(record, url)
+        if not isinstance(raw, list) or len(raw) != 10 or len(answers) != 10:
+            raise ValueError(f"第 {i} 题需要 10 条带有效链接和正文的不同回答")
+        for link, text in answers.items():
+            answer_id = link.rsplit("/", 1)[1]
+            if answer_id in answer_ids:
+                raise ValueError(f"第 {i} 题的回答 ID 与其他题重复")
+            answer_ids.add(answer_id)
+            texts.add(text)
+    print(f"独立问题 {len(questions)}，独立回答 ID {len(answer_ids)}，不同正文 {len(texts)}")
+
+
+def save_progress(rows):
+    write_csv(PROGRESS, FIELDS, [public_row(r, r["answers"]) for r in rows.values()])
+
+
+def publish(rows):
+    selected = list(rows.values())[:20]
+    if len(selected) != 20 or not all(map(complete, selected)):
+        return False
+    result = [public_row(r, r["answers"]) for r in selected]
+    validate(result)
+    if OUTPUT.exists():
+        backup = CACHE / ("zhihu_before_" + time.strftime("%Y%m%d_%H%M%S") + ".csv")
+        with backup.open("xb") as file:
+            file.write(OUTPUT.read_bytes())
+    write_csv(OUTPUT, FIELDS, result)
+    print("已导出", OUTPUT)
+    return True
+
+
+def check_page(tab):
+    path = urlsplit(tab.url).path
+    if path.startswith(("/signin", "/account/unhuman")) or tab.ele(
+            "css:.Modal-content .SignContainer", timeout=0.2):
+        raise RuntimeError("知乎要求登录或验证。请在浏览器中自行完成后重跑，已保存进度。")
+
+
+def discover(tab, rows):
+    if not tab.get(TOPIC, timeout=25):
+        raise RuntimeError("话题页加载失败，请检查网络。")
+    for _ in range(25):
+        time.sleep(2)
+        check_page(tab)
+        for question in tab.eles('x://div[@itemprop="zhihu:question"]', timeout=2):
+            link = question.ele('x:./meta[@itemprop="url"]', timeout=0.3)
+            name = question.ele('x:./meta[@itemprop="name"]', timeout=0.3)
+            if not link or not name:
+                continue
+            url = question_url(link.attr("content"))
+            title = name.attr("content")
+            if url and title and url not in rows:
+                rows[url] = {"问题链接": url, "问题标题": title, "问题描述": "", "answers": {}}
+                if len(rows) >= 20:
                     break
+        save_progress(rows)
+        if len(rows) >= 20:
+            return
+        tab.scroll.down(1200)
 
-                tab.scroll.down(1200)
-                time.sleep(1.5)
-        for index,item in enumerate(question_list[:20],start=1):
-            url = item["url"]
-            title=item["title"]
 
-            if len(completed_urls)>=20 and not missing_descriptions:
-                break
-            if url in completed_urls and url not in missing_descriptions:
-                print("已爬取，跳过",redact_contacts(title))
-                continue
+def collect(tab, rows, row):
+    from DrissionPage.errors import ElementLostError
 
-            print(f"正在爬取第{index}/20个问题",flush=True)
+    url = row["问题链接"]
+    if not tab.get(url, timeout=25):
+        print("页面加载超时，保留进度")
+        return
+    time.sleep(2)
+    check_page(tab)
+    if question_url(tab.url) != url:
+        print("未到达目标问题页，已跳过")
+        return
+    row["问题描述"] = read_description(tab) or row["问题描述"]
+    if not row["问题标题"]:
+        title = tab.ele("css:.QuestionHeader-title", timeout=1)
+        if title:
+            row["问题标题"] = title.text.strip()
+    save_progress(rows)
+    answers = row["answers"]
+    if len(answers) >= 10:
+        return
+    for step in range(20):
+        check_page(tab)
+        if question_url(tab.url) != url:
+            return
+        for card in tab.eles("css:.AnswerItem", timeout=2):
+            try:
+                link, text = read_answer(card, url, answers)
+            except ElementLostError:
+                continue  # 动态加载导致卡片失效，下轮重新获取
+            if link and text:
+                answers[link] = text
+                save_progress(rows)
+                print(f"  已保存 {len(answers)}/10", flush=True)
+                if len(answers) == 10:
+                    return
+        more = tab.ele('x://a[contains(., "查看全部") and contains(., "回答")]', timeout=0.3)
+        if more and question_url(more.attr("href")) == url and step == 0:
+            more.click()
+        else:
+            tab.scroll.down(1200)
+        time.sleep(1.5)
+    print("回答不足，保留断点，下次继续。")
 
-            if not tab.get(url,timeout=20):
-                print("问题页请求失败",url)
-                continue
-            if question_url(tab.url) != url:
-                print("未进入对应的问题页，保留现有记录")
-                continue
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true", help="只检查正式 CSV 和断点，不打开浏览器")
+    parser.add_argument("--login", action="store_true", help="先在浏览器中手动登录")
+    args = parser.parse_args()
+    original = read_csv(OUTPUT)
+    rows = merge_rows(original, read_csv(PROGRESS))
+    if args.check:
+        print("正式 CSV（旧版连续文本不计入带链接的回答）")
+        report(merge_rows(original))
+        if rows != merge_rows(original):
+            print("合并本地进度后")
+            report(rows)
+        validate(original)
+        return
+    CACHE.mkdir(parents=True, exist_ok=True)
+    if len(rows) > 20:
+        raise RuntimeError("问题清单与断点不一致，已停止以免覆盖额外题目。")
+    if len(rows) == 20 and all(map(complete, rows.values())):
+        if original != [public_row(r, r["answers"]) for r in list(rows.values())[:20]]:
+            publish(rows)
+        else:
+            validate(original)
+        report(rows)
+        return
+
+    from DrissionPage import Chromium, ChromiumOptions
+    port = 9335 if DEVELOPMENT else 9336
+    options = ChromiumOptions().set_local_port(port).set_user_data_path(str(CACHE / "zhihu-browser"))
+    browser = Chromium(options)
+    tab = browser.new_tab()
+    if args.login:
+        tab.get("https://www.zhihu.com/")
+        input("请在浏览器中完成登录，再返回终端按回车继续。")
+    if len(rows) < 20:
+        discover(tab, rows)
+    selected = list(rows.values())[:20]
+    for index, row in enumerate(selected, 1):
+        if complete(row):
+            continue
+        print(f"处理第 {index}/20 题", flush=True)
+        collect(tab, rows, row)
+        if index < len(selected):
             time.sleep(2)
-            print(redact_contacts(title))
+    report(rows)
+    if not publish(rows):
+        print("未满 20 题 × 10 条，原 CSV 未修改。可用 --login 登录后继续。")
 
-            previous = public_rows.get(url, {})
-            checkpoint = progress.get(url, {})
-            description = read_description(tab) or checkpoint.get("问题描述", "").strip() or previous.get("问题描述", "").strip()
-            answer_list = saved_answers(previous, url)
-            for link, content in saved_answers(checkpoint, url).items():
-                answer_list.setdefault(link, content)
-            for i in range(20):
-                if len(answer_list) >= 10:
-                    break
-                answers = tab.eles(
-                    'x://div[contains(concat(" ",normalize-space(@class)," ")," AnswerItem ")]'
-                )
-                for answer in answers:
-                    link, content = read_answer(answer, url, answer_list)
-                    if link and content:
-                        answer_list.setdefault(link, content)
-                    if len(answer_list) == 10:
-                        break
 
-                print(f"第{i+1}次检查，当前获取到{len(answer_list)}条可核验回答")
-                if len(answer_list) == 10:
-                    break
-                tab.scroll.down(1200)
-                time.sleep(1.5)
-
-            if not answer_list and not description:
-                continue
-            row = {
-                "问题标题":title,
-                "问题链接":url,
-                "问题描述":description,
-                "回答信息":json.dumps([
-                    {"回答链接":link,"正文":content} for link, content in answer_list.items()
-                ], ensure_ascii=False)
-            }
-            progress[url] = row
-            write_csv(progress_path, fieldnames, progress.values())
-            if len(answer_list) < 10:
-                if previous and description and not previous["问题描述"].strip():
-                    public_rows[url] = {**previous, "问题描述":redact_contacts(description)}
-                    write_csv(output, fieldnames, public_rows.values())
-                print("回答不足10条，保留现有CSV记录")
-                continue
-
-            public_rows[url] = public_row(row, answer_list)
-            write_csv(output, fieldnames, public_rows.values())
-            completed_urls.add(url)
-            if description:
-                missing_descriptions.discard(url)
-            print(f"已保存问题：{len(completed_urls)}/20")
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, ValueError, KeyboardInterrupt) as exc:
+        print(str(exc) or "已停止，已保存的回答可继续使用。")
+        raise SystemExit(1)

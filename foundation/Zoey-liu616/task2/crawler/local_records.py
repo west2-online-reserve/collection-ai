@@ -5,8 +5,11 @@ from shutil import copyfile
 from tempfile import NamedTemporaryFile
 
 
-ROOT = Path(__file__).resolve().parents[2]
-PRIVATE = ROOT / ".foundation2-private"
+TASK_DIR = Path(__file__).resolve().parents[1]
+# 开发版数据在上一级，提交版数据与 crawler 同级。
+DEVELOPMENT = TASK_DIR.name == "fountation2"
+ROOT = TASK_DIR.parent if DEVELOPMENT else TASK_DIR
+PRIVATE = ROOT / ".foundation2-private" if DEVELOPMENT else Path.home() / ".foundation2-private" / "task2"
 
 CONTACT_PATTERNS = (
     (re.compile(r"(?i)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"), "[邮箱已脱敏]"),
@@ -30,7 +33,7 @@ def redact_contacts(text):
 
 
 def private_csv(public_path):
-    PRIVATE.mkdir(exist_ok=True)
+    PRIVATE.mkdir(parents=True, exist_ok=True)
     private_path = PRIVATE / public_path.name
     if public_path.exists() and not private_path.exists():
         with NamedTemporaryFile(dir=PRIVATE, delete=False) as file:
