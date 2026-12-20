@@ -1,0 +1,39 @@
+﻿PASS home is ready and advanced query is collapsed
+PASS create opens modal with optional deadline and default priority
+PASS reminder switch reveals independent date and time
+PASS saves a reminder without a deadline
+PASS permission fallback displays reminder in the app
+PASS in-app reminder can be dismissed
+PASS reopens a fresh creation dialog
+PASS date-only deadline persists with a default time
+PASS home hides IDs and marks overdue items in red
+PASS today uses the local calendar
+PASS upcoming includes future deadline
+PASS important shows pending priorities 4 and 5
+PASS completed shortcut still works
+PASS all restores the full list
+PASS deadline sorts before undated items
+PASS row edit opens saved schedule and details show ID
+PASS edit saves deadline time and priority
+PASS advanced ID lookup retains the edited time
+PASS modal closes on cancel
+PASS mobile layout has no horizontal overflow
+PASS granted browser notification channel receives a newly due reminder
+PASS theme toggle applies and persists both choices
+PASS list spans multiple pages
+PASS pagination changes list page
+PASS round control completes one item
+PASS round control restores one item
+PASS bulk completes all eight pending records across pages
+PASS bulk restores all nine records
+PASS summary counts refresh after status changes
+PASS single delete confirms and refreshes
+PASS keyword search
+PASS edit tagged row
+PASS save custom tag
+PASS tag and keyword together
+PASS complete filtered row
+PASS delete completed
+PASS delete pending
+PASS delete all
+PASS desktop layout has three statistic columns and no horizontal overflow

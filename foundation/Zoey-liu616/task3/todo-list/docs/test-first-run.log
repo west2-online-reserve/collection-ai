@@ -1,0 +1,321 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.5, pluggy-1.7.0 -- D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Projects\Zoey-liu616\foundation3\todo-list
+plugins: anyio-4.16.0
+collecting ... collected 19 items
+
+tests/test_api.py::test_create_persists_and_gets_by_id ERROR             [  5%]
+tests/test_api.py::test_list_statuses_and_pagination ERROR               [ 10%]
+tests/test_api.py::test_keyword_and_tag_filters_compose_and_paginate ERROR [ 15%]
+tests/test_api.py::test_single_status_change_and_tag_replacement ERROR   [ 21%]
+tests/test_api.py::test_bulk_status_spans_pages_and_leaves_deleted_rows_untouched ERROR [ 26%]
+tests/test_api.py::test_single_soft_delete_hides_item_and_preserves_database_rows ERROR [ 31%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[pending-11-11] ERROR [ 36%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[completed-11-11] ERROR [ 42%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[all-22-0] ERROR [ 47%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload0] ERROR   [ 52%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload1] ERROR   [ 57%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload2] ERROR   [ 63%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload3] ERROR   [ 68%]
+tests/test_api.py::test_invalid_inputs[PATCH-/api/todos/status-payload4] ERROR [ 73%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?page=0-None] ERROR [ 78%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?page_size=101-None] ERROR [ 84%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?status=unknown-None] ERROR [ 89%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos/99999999999999999999999-None] ERROR [ 94%]
+tests/test_api.py::test_invalid_inputs[DELETE-/api/todos-None] ERROR     [100%]
+
+=================================== ERRORS ====================================
+____________ ERROR at setup of test_create_persists_and_gets_by_id ____________
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_____________ ERROR at setup of test_list_statuses_and_pagination _____________
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_____ ERROR at setup of test_keyword_and_tag_filters_compose_and_paginate _____
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_______ ERROR at setup of test_single_status_change_and_tag_replacement _______
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_bulk_status_spans_pages_and_leaves_deleted_rows_untouched _
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_single_soft_delete_hides_item_and_preserves_database_rows _
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_bulk_soft_delete_by_status_spans_pages[pending-11-11] _
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_bulk_soft_delete_by_status_spans_pages[completed-11-11] _
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+___ ERROR at setup of test_bulk_soft_delete_by_status_spans_pages[all-22-0] ___
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_______ ERROR at setup of test_invalid_inputs[POST-/api/todos-payload0] _______
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_______ ERROR at setup of test_invalid_inputs[POST-/api/todos-payload1] _______
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_______ ERROR at setup of test_invalid_inputs[POST-/api/todos-payload2] _______
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_______ ERROR at setup of test_invalid_inputs[POST-/api/todos-payload3] _______
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+___ ERROR at setup of test_invalid_inputs[PATCH-/api/todos/status-payload4] ___
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+______ ERROR at setup of test_invalid_inputs[GET-/api/todos?page=0-None] ______
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+__ ERROR at setup of test_invalid_inputs[GET-/api/todos?page_size=101-None] ___
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+__ ERROR at setup of test_invalid_inputs[GET-/api/todos?status=unknown-None] __
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_invalid_inputs[GET-/api/todos/99999999999999999999999-None] _
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+________ ERROR at setup of test_invalid_inputs[DELETE-/api/todos-None] ________
+
+self = WindowsPath('D:/Projects/Zoey-liu616/foundation3/todo-list/.test-tmp/pytest')
+mode = 448, parents = False, exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] ϵͳ�Ҳ���ָ����·����: 'D:\\Projects\\Zoey-liu616\\foundation3\\todo-list\\.test-tmp\\pytest'
+
+D:\software\Python312\Lib\pathlib.py:1311: FileNotFoundError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+ERROR tests/test_api.py::test_create_persists_and_gets_by_id - FileNotFoundEr...
+ERROR tests/test_api.py::test_list_statuses_and_pagination - FileNotFoundErro...
+ERROR tests/test_api.py::test_keyword_and_tag_filters_compose_and_paginate - ...
+ERROR tests/test_api.py::test_single_status_change_and_tag_replacement - File...
+ERROR tests/test_api.py::test_bulk_status_spans_pages_and_leaves_deleted_rows_untouched
+ERROR tests/test_api.py::test_single_soft_delete_hides_item_and_preserves_database_rows
+ERROR tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[pending-11-11]
+ERROR tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[completed-11-11]
+ERROR tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[all-22-0]
+ERROR tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload0] - File...
+ERROR tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload1] - File...
+ERROR tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload2] - File...
+ERROR tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload3] - File...
+ERROR tests/test_api.py::test_invalid_inputs[PATCH-/api/todos/status-payload4]
+ERROR tests/test_api.py::test_invalid_inputs[GET-/api/todos?page=0-None] - Fi...
+ERROR tests/test_api.py::test_invalid_inputs[GET-/api/todos?page_size=101-None]
+ERROR tests/test_api.py::test_invalid_inputs[GET-/api/todos?status=unknown-None]
+ERROR tests/test_api.py::test_invalid_inputs[GET-/api/todos/99999999999999999999999-None]
+ERROR tests/test_api.py::test_invalid_inputs[DELETE-/api/todos-None] - FileNo...
+======================== 1 warning, 19 errors in 1.31s ========================

@@ -1,0 +1,36 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.5, pluggy-1.7.0 -- D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Projects\Zoey-liu616\foundation3\todo-list
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 19 items
+
+tests/test_api.py::test_create_persists_and_gets_by_id PASSED            [  5%]
+tests/test_api.py::test_list_statuses_and_pagination PASSED              [ 10%]
+tests/test_api.py::test_keyword_and_tag_filters_compose_and_paginate PASSED [ 15%]
+tests/test_api.py::test_single_status_change_and_tag_replacement PASSED  [ 21%]
+tests/test_api.py::test_bulk_status_spans_pages_and_leaves_deleted_rows_untouched PASSED [ 26%]
+tests/test_api.py::test_single_soft_delete_hides_item_and_preserves_database_rows PASSED [ 31%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[pending-11-11] PASSED [ 36%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[completed-11-11] PASSED [ 42%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[all-22-0] PASSED [ 47%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload0] PASSED  [ 52%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload1] PASSED  [ 57%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload2] PASSED  [ 63%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload3] PASSED  [ 68%]
+tests/test_api.py::test_invalid_inputs[PATCH-/api/todos/status-payload4] PASSED [ 73%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?page=0-None] PASSED [ 78%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?page_size=101-None] PASSED [ 84%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?status=unknown-None] PASSED [ 89%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos/99999999999999999999999-None] PASSED [ 94%]
+tests/test_api.py::test_invalid_inputs[DELETE-/api/todos-None] PASSED    [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 19 passed, 1 warning in 1.58s ========================

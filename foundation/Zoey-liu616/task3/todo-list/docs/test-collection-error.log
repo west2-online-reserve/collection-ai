@@ -1,0 +1,24 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.5, pluggy-1.7.0 -- D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Projects\Zoey-liu616\foundation3\todo-list
+plugins: anyio-4.16.0
+collecting ... collected 19 items / 1 error
+
+=================================== ERRORS ====================================
+__________________ ERROR collecting docs/test-first-run.txt ___________________
+D:\software\Python312\Lib\pathlib.py:1028: in read_text
+    return f.read()
+<frozen codecs>:322: in decode
+    ???
+E   UnicodeDecodeError: 'utf-8' codec can't decode byte 0xff in position 0: invalid start byte
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+ERROR docs/test-first-run.txt - UnicodeDecodeError: 'utf-8' codec can't decod...
+!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+========================= 1 warning, 1 error in 0.31s =========================

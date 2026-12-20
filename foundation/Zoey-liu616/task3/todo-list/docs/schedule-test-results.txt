@@ -1,0 +1,56 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-8.3.5, pluggy-1.7.0 -- D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Projects\Zoey-liu616\foundation3\todo-list
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 39 items
+
+tests/test_api.py::test_create_persists_and_gets_by_id PASSED            [  2%]
+tests/test_api.py::test_list_statuses_and_pagination PASSED              [  5%]
+tests/test_api.py::test_keyword_and_tag_filters_compose_and_paginate PASSED [  7%]
+tests/test_api.py::test_single_status_change_and_tag_replacement PASSED  [ 10%]
+tests/test_api.py::test_edit_tags_and_priority_together PASSED           [ 12%]
+tests/test_api.py::test_priority_sorting_applies_before_pagination_and_respects_filters PASSED [ 15%]
+tests/test_api.py::test_startup_migrates_existing_database_without_resetting_records PASSED [ 17%]
+tests/test_api.py::test_bulk_status_spans_pages_and_leaves_deleted_rows_untouched PASSED [ 20%]
+tests/test_api.py::test_single_soft_delete_hides_item_and_preserves_database_rows PASSED [ 23%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[pending-11-11] PASSED [ 25%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[completed-11-11] PASSED [ 28%]
+tests/test_api.py::test_bulk_soft_delete_by_status_spans_pages[all-22-0] PASSED [ 30%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload0] PASSED  [ 33%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload1] PASSED  [ 35%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload2] PASSED  [ 38%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload3] PASSED  [ 41%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload4] PASSED  [ 43%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload5] PASSED  [ 46%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload6] PASSED  [ 48%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload7] PASSED  [ 51%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload8] PASSED  [ 53%]
+tests/test_api.py::test_invalid_inputs[POST-/api/todos-payload9] PASSED  [ 56%]
+tests/test_api.py::test_invalid_inputs[PATCH-/api/todos/status-payload10] PASSED [ 58%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?page=0-None] PASSED [ 61%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?page_size=101-None] PASSED [ 64%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?status=unknown-None] PASSED [ 66%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos?sort=unknown-None] PASSED [ 69%]
+tests/test_api.py::test_invalid_inputs[GET-/api/todos/99999999999999999999999-None] PASSED [ 71%]
+tests/test_api.py::test_invalid_inputs[DELETE-/api/todos-None] PASSED    [ 74%]
+tests/test_api.py::test_schedule_update_is_optional_timezone_aware_and_independent PASSED [ 76%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule0] PASSED   [ 79%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule1] PASSED   [ 82%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule2] PASSED   [ 84%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule3] PASSED   [ 87%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule4] PASSED   [ 89%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule5] PASSED   [ 92%]
+tests/test_api.py::test_invalid_schedule_returns_422[schedule6] PASSED   [ 94%]
+tests/test_api.py::test_schedule_shortcuts_and_due_order_apply_across_pages PASSED [ 97%]
+tests/test_api.py::test_reminders_are_claimed_once_and_exclude_disabled_completed_and_deleted PASSED [100%]
+
+============================== warnings summary ===============================
+.venv\Lib\site-packages\starlette\testclient.py:37
+  D:\Projects\Zoey-liu616\foundation3\todo-list\.venv\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 39 passed, 1 warning in 2.55s ========================
