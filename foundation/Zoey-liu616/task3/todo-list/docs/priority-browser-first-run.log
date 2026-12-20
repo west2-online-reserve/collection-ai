@@ -1,0 +1,40 @@
+﻿file:///D:/Projects/Zoey-liu616/foundation3/todo-list/.tools/priority-smoke.mjs:145
+  if (result.exceptionDetails) throw new Error(result.result.description ?? result.exceptionDetails.text)
+                                     ^
+System.Management.Automation.RemoteException
+Error: Uncaught (in promise) Error: default priority is 3 and ID lookup is collapsed: 待办清单
+新增事项
+事项名称
+备注
+分类标签
+学习
+工作
+生活
+添加
+重要程度
+一般
+添加事项
+我的事项
+0 项
+全部
+待完成
+已完成
+搜索
+所有标签
+最新创建
+重要程度从高到低
+重要程度从低到高
+高级查询
+System.Management.Automation.RemoteException
+暂无事项。
+System.Management.Automation.RemoteException
+选择批量操作
+完成所有待办
+恢复所有已完成事项
+删除所有已完成事项
+删除所有待办
+删除所有事项
+执行
+    at file:///D:/Projects/Zoey-liu616/foundation3/todo-list/.tools/priority-smoke.mjs:145:38
+System.Management.Automation.RemoteException
+Node.js v22.16.0

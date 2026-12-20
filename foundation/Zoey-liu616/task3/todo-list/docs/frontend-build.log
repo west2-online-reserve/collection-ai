@@ -1,0 +1,13 @@
+﻿
+> foundation-todo-list@1.0.0 build
+> vite build
+
+vite v6.3.6 building for production...
+transforming...
+✓ 11 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.44 kB │ gzip:  0.30 kB
+dist/assets/index-gU6M5Xa6.css   3.80 kB │ gzip:  1.48 kB
+dist/assets/index-AS-_lrLN.js   73.68 kB │ gzip: 29.25 kB
+✓ built in 408ms

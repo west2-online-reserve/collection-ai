@@ -1,0 +1,12 @@
+﻿PASS default priority is 3 and ID lookup is collapsed
+PASS slider changes text and color for all five levels
+PASS create Low
+PASS create High
+PASS create Middle
+PASS list shows five segments and preserves multiple tags
+PASS descending priority sort
+PASS ascending priority sort
+PASS direct edit opens Low with its existing tags and priority
+PASS save both settings and re-sort without reloading
+PASS advanced ID lookup finds the saved item
+PASS detail dialog closes

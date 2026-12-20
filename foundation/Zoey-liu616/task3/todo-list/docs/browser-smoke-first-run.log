@@ -1,0 +1,51 @@
+﻿file:///D:/Projects/Zoey-liu616/foundation3/todo-list/.tools/browser-smoke.mjs:120
+  if (result.exceptionDetails) throw new Error(result.result.description ?? result.exceptionDetails.text)
+                                     ^
+System.Management.Automation.RemoteException
+Error: Uncaught (in promise) Error: filter by tag: 待办清单.
+新增事项
+事项名称
+备注
+标签
+添加事项
+按 ID 查询
+查找
+我的事项
+1 项
+全部
+待完成
+已完成
+搜索
+清空
+所有标签
+学习
+更新
+测试
+Smoke 1
+#8
+更新
+测试
+删除
+选择批量操作
+完成所有待办
+恢复所有已完成事项
+删除所有已完成事项
+删除所有待办
+删除所有事项
+执行
+事项详情 #8
+关闭
+Smoke 1
+System.Management.Automation.RemoteException
+已完成 · 创建于 2026年12月12日 20:52
+System.Management.Automation.RemoteException
+编辑标签
+移除
+移除
+添加标签
+保存标签
+恢复为待办
+删除
+    at file:///D:/Projects/Zoey-liu616/foundation3/todo-list/.tools/browser-smoke.mjs:120:38
+System.Management.Automation.RemoteException
+Node.js v22.16.0
