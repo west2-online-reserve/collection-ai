@@ -3,7 +3,7 @@
 ## 代码
 
 ``` python
-print("Hello World")
+print("Hello, World!")
 ```
 
 ## 表格
@@ -14,7 +14,11 @@ print("Hello World")
 | 第二轮 | 18米 | 晋级 |
 | 决赛 | 16米 | 第三名 |
 
-## RE0 从零开始的异世界生活 （ WEB 版 ）
+## Git Bash 操作截图
+
+![Git Bash 操作截图](https://raw.githubusercontent.com/Shard472/learn-ai-Shard472/main/Foundation0/git-status.png)
+
+## RE0 从零开始的异世界生活（Web 版）
 
 来源于 <https://teedoc.github.io/re0-web-teedoc/gitbook/book/markdown/ch/index.html>
 
@@ -38,7 +42,7 @@ print("Hello World")
 
 但即使跨越无数血液、尸体和绝望，也要从死亡的命运中拯救少女！
 
-![艾米莉亚封面](https://github.com/Shard472/learn-ai-Shard472/blob/main/Task%200/index.jpg)
+![艾米莉亚封面](https://raw.githubusercontent.com/Shard472/learn-ai-Shard472/main/Foundation0/index.jpg)
 
 ### 序章 『开始的余温』
 
@@ -94,7 +98,7 @@ print("Hello World")
 
 下一秒，菜月昴死亡。
 
-![菜月昴人设图](https://github.com/Shard472/learn-ai-Shard472/blob/main/Task%200/11.jpg)
+![菜月昴人设图](https://raw.githubusercontent.com/Shard472/learn-ai-Shard472/main/Foundation0/11.jpg)
 
 ### 01 『无法使用的十元硬币』
 
@@ -298,7 +302,7 @@ print("Hello World")
 
 这千载难逢的好时机，点燃了昴眼中的希望之灯。
 
-![菲鲁特](https://github.com/Shard472/learn-ai-Shard472/blob/main/Task%200/10.jpg)
+![菲鲁特](https://raw.githubusercontent.com/Shard472/learn-ai-Shard472/main/Foundation0/10.jpg)
 
 就在等这个！
 
@@ -340,4 +344,4 @@ print("Hello World")
 
 「——到此为止了，恶棍。」
 
-![艾米莉亚与帕克](https://github.com/Shard472/learn-ai-Shard472/blob/main/Task%200/01.jpg)
+![艾米莉亚与帕克](https://raw.githubusercontent.com/Shard472/learn-ai-Shard472/main/Foundation0/01.jpg)
