@@ -1,0 +1,4 @@
+fastapi==0.168.1
+uvicorn==0.57.0
+sqlmodel==0.0.50
+requests==2.34.2
