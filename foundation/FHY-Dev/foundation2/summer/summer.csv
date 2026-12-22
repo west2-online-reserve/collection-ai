@@ -1,0 +1,18 @@
+﻿项目名,项目难度,标签,项目简述,产出要求
+从语义到实例：构建全栈智能 vLLM 推理路由体系,进阶,['AI'], 当一个用户请求进入大语言模型推理系统时，如何为其选择最合适的模型，并进一步选择最合适的推理实例？这是下一代多模型推理系统面临的重要挑战。  当前，NVIDIA Dynamo、llm-d、Kthena 等主流推理路由框架主要关注实例级负载均衡、KV Cache 复用与推理调度，而 vLLM Semantic Router 能够理解用户意图、任务特征及模型能力，实现语义驱动的模型选择。如何将上层语义决策与下层推理调度有机结合，构建从用户意图到推理实例的全栈智能路由体系，是本项目希望探索和解决的核心问题。  本项目将基于 vLLM Semantic Router，深入探索 NVIDIA Dynamo、llm-d、Kthena、AIBrix、vLLM Router、SGLang Model Gateway 和 Ray Serve LLM 七种主流推理路由框架的内部机制，研究不同路由架构下的模型选择、请求转发、服务发现与实例调度机制，设计并实现相应的协同路由方案。  参与者将有机会深入大语言模型推理系统的核心请求链路，在真实的多模型、多实例环境中构建和验证全栈智能路由能力，探索语义决策与推理调度协同带来的性能收益，并将相关成果贡献至开源社区 ,1. 推理路由机制研究：深入分析七种主流推理路由框架的系统架构、请求处理流程、负载均衡算法及 KV Cache 感知路由机制，形成系统性的技术分析。
+Asterinas 可靠 OverlayFS 支持,进阶,"['os', 'x86']",  Asterinas 是一个使用 Rust 编写、兼容 Linux ABI 的通用操作系统内核。其内核采用 Framekernel 架构：安全内核功能位于   &#x60;kernel/&#x60;  ，其中禁止使用   &#x60;unsafe&#x60;   Rust；底层不安全能力集中在 OSTD 中。    OverlayFS 是 Linux 容器栈中常用的联合文件系统。它将一个或多个只读 lower layer 与可写 upper layer 合并为统一视图，并通过 copy-up、whiteout 和 opaque directory 等机制呈现文件的创建、修改与删除。可靠的 OverlayFS 对容器镜像分层和容器可写层具有重要意义。    Asterinas 已有 OverlayFS 原型，支持基本挂载、多 lower layer、目录合并、copy-up、whiteout、opaque directory 和部分扩展属性操作；仓库也已具备 xfstests 运行框架。但现有 OverlayFS 仍存在   &#x60;rename&#x60;   未实现、并发操作可能竞态、whiteout 与 workdir 行为尚未完全对齐 Linux、同步与异常路径不完整、回归测试覆盖不足等问题，尚不能作为可靠的容器可写层使用。    本项目要求参赛者以 Linux 用户可见语义为基准，完善 Asterinas OverlayFS 的核心功能和可靠性，并建立可重复运行的 OverlayFS xfstests 测试配置。最终成果还需完成一次容器场景兼容性验收；该项不要求参赛者开发或维护容器运行时。  ,1. 内核实现：可合入 Asterinas 的 OverlayFS 功能与可靠性改进，必选范围内不得遗留已知 panic、死锁或数据错误。
+面向复杂问答的结构感知 GraphRAG 引擎,进阶,"['AI', 'Graph Database', 'LLM', 'web', 'GraphQL', 'Vector Database', 'Deep Learning', 'Natural Language Processing (NLP)', 'Non-relational Database', 'Data Science', 'Machine Learning']", 随着大语言模型在知识问答、智能搜索和企业知识助手等场景中的广泛应用，检索增强生成（Retrieval-Augmented Generation，RAG）已成为降低模型幻觉、引入外部知识和提供来源引用的重要技术。现有 RAG 系统通常依赖向量相似度或关键词匹配召回文本片段，适合处理局部语义匹配问题，但在面对跨实体、多跳关系和证据分散的复杂问题时，容易遗漏关键中间实体，或者召回大量语义相似但无法共同支撑答案的文本。 GraphRAG 将实体、关系和原始文档组织成图结构，并通过图上的关联关系补充传统文本检索。GeaFlow 已具备图数据建模、图存储、图查询和图计算能力， geaflow-ai  模块也已包含图实体、Embedding 索引、子图搜索和语义化等基础能力，为实现结构感知的 GraphRAG 检索提供了良好基础。但目前仍缺少面向复杂问答的统一数据映射、受预算约束的多路召回、图扩展、证据组织、路径追踪及标准化评测能力。 本项目拟在 GeaFlow 上设计并实现一个可解释、可配置、可复现的结构感知 GraphRAG 检索引擎。项目首先建立原始文档、文本块、实体、图节点和图边之间的统一映射，使检索结果能够回溯至原始证据；随后实现向量检索、BM25 检索和实体锚点识别，并以锚点为起点进行受预算约束的 1～2 Hop 图扩展；对多路召回产生的文本和子图候选进行合并去重、预算控制和可插拔重排序，最终输出包含证据正文、图路径、来源引用和分阶段得分的结构化结果。 引擎需要支持 Vector-only、Graph-only 和 Hybrid 三种检索模式。其中 Vector-only 作为传统 RAG 基线，Graph-only 用于验证图结构本身的检索能力，Hybrid 模式综合文本相关性与图结构信息。所有模式应尽可能复用统一的数据模型、预算配置和结果协议，保证实验结果可比较。 项目还将建立固定版本的 Benchmark，至少接入 HotpotQA 和 2WikiMultiHopQA 两个公开多跳问答数据集，完成数据导入、索引构建、检索、证据组织、回答和评测的端到端流程。评测需要比较 Vector-only、等预算 Vector Overfetch、Graph-only 和 Hybrid GraphRAG，并报告 Evidence Recall@K、答案 EM/F1、路径命中率、检索延迟和上下文 Token 成本。对于图检索产生的每个命中，系统应能够输出完整的  query -&gt; seed -&gt; edge/path -&gt; evidence -&gt; source  追踪链路。 项目最终形成一套面向复杂问答的 GraphRAG 检索能力，为 GeaFlow 在知识问答、智能搜索和大模型知识增强等场景中的应用提供可复用的基础组件。 ,"1.  建立文档、文本块、实体和图节点统一模型。
+2. 实现两个固定数据集的可复现导入流程。
+3. 实现向量检索与 BM25 文本检索能力。
+4. 实现实体锚点和受限 1～2 Hop 图扩展。
+5. 支持 Vector、Graph 和 Hybrid 三种模式。
+6. 实现候选合并、去重和检索预算控制。
+7. 提供可插拔的候选证据 Rerank 接口。
+8. 输出 Evidence、图路径和原始来源引用。
+9. 提供稳定、可配置的 Java 检索 API。
+10. 建立多跳问答固定 Benchmark。
+11. 对比 Vector、Overfetch 和 GraphRAG。
+12. 报告召回、答案、路径、延迟和 Token 指标。
+13. 提供关键模块的单元测试和集成测试。
+14. 提供英文文档、示例程序和实验报告。
+15. 可选提供 GraphRAG 检索 MCP 工具。"
