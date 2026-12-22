@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>TODO LIST</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    body { font-family: Arial, "Microsoft YaHei"; background:#f5f7fa; margin:0; padding:24px; }
+    .wrap { max-width: 1000px; margin: 0 auto; }
+    .card { background:#fff; padding:16px; border-radius:8px; margin-bottom:16px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+    input, select { padding:8px; border:1px solid #dcdfe6; border-radius:4px; }
+    button { padding:8px 12px; border:none; border-radius:4px; background:#409eff; color:#fff; cursor:pointer; }
+    button.danger { background:#f56c6c; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { border-bottom:1px solid #ebeef5; padding:8px; text-align:left; }
+    .tag { display:inline-block; background:#ecf5ff; color:#409eff; border-radius:4px; padding:2px 6px; margin-right:4px; font-size:12px; }
+    .err { color:#f56c6c; }
+  </style>
+</head>
+<body>
+<div id="app" class="wrap">
+  <h1>TODO LIST</h1>
+
+  <div class="card">
+    <div class="row">
+      <input v-model="form.title" placeholder="标题" />
+      <input v-model="form.description" placeholder="描述" />
+      <input v-model="form.tags" placeholder="标签，用逗号分隔：学习,紧急" />
+      <button @click="add">添加</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <select v-model="status" @change="reload">
+        <option value="all">全部</option>
+        <option value="pending">待办</option>
+        <option value="completed">已完成</option>
+      </select>
+      <input v-model="keyword" placeholder="关键字搜索" @keyup.enter="search" />
+      <button @click="search">搜索</button>
+      <input v-model="tagFilter" placeholder="标签筛选" @keyup.enter="tagSearch" />
+      <button @click="tagSearch">标签筛选</button>
+      <button @click="reset">重置</button>
+    </div>
+    <div class="row">
+      <button @click="completeAll">全部设完成</button>
+      <button @click="pendingAll">全部设待办</button>
+      <button @click="delCompleted">删已完成</button>
+      <button @click="delPending">删待办</button>
+      <button class="danger" @click="delAll">删全部</button>
+    </div>
+  </div>
+
+  <p v-if="error" class="err">{{ error }}</p>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>标题</th><th>描述</th><th>标签</th><th>状态</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+        <tr v-for="t in items" :key="t.id">
+          <td>{{ t.id }}</td>
+          <td>{{ t.title }}</td>
+          <td>{{ t.description }}</td>
+          <td><span v-for="tag in t.tags" :key="tag" class="tag">{{ tag }}</span></td>
+          <td>{{ t.completed ? '已完成' : '待办' }}</td>
+          <td>
+            <button @click="toggle(t)">{{ t.completed ? '设待办' : '设完成' }}</button>
+            <button @click="editTags(t)">改标签</button>
+            <button class="danger" @click="delOne(t)">删除</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="row" style="margin-top:12px;">
+      <button :disabled="page<=1" @click="go(page-1)">上一页</button>
+      <span>第 {{ page }} / {{ pages }} 页，共 {{ total }} 条</span>
+      <button :disabled="page>=pages" @click="go(page+1)">下一页</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const { createApp } = Vue;
+createApp({
+  data() {
+    return {
+      items: [], total: 0, page: 1, pageSize: 5,
+      status: 'all', keyword: '', tagFilter: '',
+      error: '',
+      form: { title: '', description: '', tags: '' }
+    };
+  },
+  computed: {
+    pages() { return Math.max(1, Math.ceil(this.total / this.pageSize)); }
+  },
+  methods: {
+    parseTags(s) {
+      return s.split(/[,，]/).map(x => x.trim()).filter(Boolean);
+    },
+    async request(url, opts = {}) {
+      this.error = '';
+      const res = await fetch('http://127.0.0.1:8000/api' + url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+      });
+      const json = await res.json();
+      if (json.code !== 0) throw new Error(json.message || '请求失败');
+      return json.data;
+    },
+    async reload() {
+      try {
+        let url;
+        const p = `page=${this.page}&page_size=${this.pageSize}`;
+        if (this.keyword.trim()) {
+          url = `/todos/search?keyword=${encodeURIComponent(this.keyword.trim())}&${p}`;
+        } else if (this.tagFilter.trim()) {
+          url = `/todos/tag/${encodeURIComponent(this.tagFilter.trim())}?${p}`;
+        } else {
+          url = `/todos?status=${this.status}&${p}`;
+        }
+        const data = await this.request(url);
+        this.items = data.items;
+        this.total = data.total;
+      } catch (e) { this.error = e.message; }
+    },
+    async add() {
+      if (!this.form.title.trim()) { this.error = '标题不能为空'; return; }
+      try {
+        await this.request('/todos', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: this.form.title,
+            description: this.form.description,
+            tags: this.parseTags(this.form.tags)
+          })
+        });
+        this.form = { title: '', description: '', tags: '' };
+        this.page = 1;
+        await this.reload();
+      } catch (e) { this.error = e.message; }
+    },
+    search() { this.tagFilter = ''; this.page = 1; this.reload(); },
+    tagSearch() { this.keyword = ''; this.page = 1; this.reload(); },
+    reset() { this.keyword=''; this.tagFilter=''; this.status='all'; this.page=1; this.reload(); },
+    async toggle(t) {
+      try {
+        await this.request(`/todos/${t.id}/${t.completed ? 'pending' : 'complete'}`, { method: 'PATCH' });
+        await this.reload();
+      } catch (e) { this.error = e.message; }
+    },
+    async editTags(t) {
+      const v = prompt('输入标签，逗号分隔', t.tags.join(','));
+      if (v === null) return;
+      try {
+        await this.request(`/todos/${t.id}/tags`, {
+          method: 'PUT',
+          body: JSON.stringify({ tags: this.parseTags(v) })
+        });
+        await this.reload();
+      } catch (e) { this.error = e.message; }
+    },
+    async delOne(t) {
+      if (!confirm(`删除「${t.title}」？`)) return;
+      try {
+        await this.request(`/todos/${t.id}`, { method: 'DELETE' });
+        await this.reload();
+      } catch (e) { this.error = e.message; }
+    },
+    async completeAll() { try { await this.request('/todos/complete-all', {method:'PATCH'}); await this.reload(); } catch(e){ this.error=e.message; } },
+    async pendingAll() { try { await this.request('/todos/pending-all', {method:'PATCH'}); await this.reload(); } catch(e){ this.error=e.message; } },
+    async delCompleted() { if(!confirm('删除所有已完成？')) return; try { await this.request('/todos/completed', {method:'DELETE'}); await this.reload(); } catch(e){ this.error=e.message; } },
+    async delPending() { if(!confirm('删除所有待办？')) return; try { await this.request('/todos/pending', {method:'DELETE'}); await this.reload(); } catch(e){ this.error=e.message; } },
+    async delAll() { if(!confirm('删除全部？')) return; try { await this.request('/todos', {method:'DELETE'}); this.page=1; await this.reload(); } catch(e){ this.error=e.message; } },
+    go(p) { if (p<1 || p>this.pages) return; this.page=p; this.reload(); }
+  },
+  mounted() { this.reload(); }
+}).mount('#app');
+</script>
+</body>
+</html>
