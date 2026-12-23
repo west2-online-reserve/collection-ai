@@ -83,5 +83,5 @@ class Game_manage():
                 if gift.strip().lower() in ['return', '返回']:
                     break
                 else:
-                    print('请正确输入礼物的正确名称')
+                    gift = input('请正确输入礼物的正确名称')
                     continue

@@ -183,5 +183,7 @@ class damage_reduction(after_skill_statuses):
         for i in target.statuses.keys():
                if i.name == self.name:
                    reduction *= (1 - i.amount)
-        self.amount = 1 - reduction
-        target.statuses[self] = duration
+                   i.amount = 1 - reduction
+                   target.statuses[i] = duration
+                   return
+        target.statuses[i] = duration

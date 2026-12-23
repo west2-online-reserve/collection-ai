@@ -68,10 +68,10 @@ class Play:
             if not including:
                 you_choose_num = input('请正确输入宝可梦的序号：')
                 continue
-            if len(you_choose_num) == 2:
+            if len(you_choose_num) == 2 and you_choose_num[1] != you_choose_num[0]:
                 break
             else:
-                you_choose_num = input(('请确保您的输入包含两个数字：'))
+                you_choose_num = input(('请确保您的输入包含两个不同的数字：'))
         
         you_choice = [self.not_choose_pokemon[i-1]
                       for i in you_choose_num]
@@ -112,7 +112,7 @@ class Play:
             except:
                 n = input('请确保你的输入为一个数字：')
                 continue
-            if n <= 0 or n > 2:
+            if n <= 0 or n > len(self.you_pokemon_team):
                 n = input('请正确输入宝可梦序号：')
                 continue
             else:

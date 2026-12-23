@@ -270,6 +270,13 @@ class Normal_Pokemon(Pokemon):
         else:
             self.evasion -=0.10
             print('闪避率降低')
+
+    def after_round(self, opponent):
+        for i in self.statuses.copy().keys():
+                    if i.is_after_round:
+                        i.effect(ally = self, opponent = opponent)
+                        i.decrease_duration(ally = self)
+        self.normal_attribute()
         
 
 

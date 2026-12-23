@@ -1,0 +1,26 @@
+# 本地虚拟环境
+.venv/
+venv/
+
+# 本地数据库
+todo.sqlite3
+*.db
+*.sqlite3
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 前端依赖或构建产物
+node_modules/
+dist/
+
+# 本地环境变量
+.env
+.env.*
+
+# 系统或编辑器文件
+.DS_Store
+.idea/
+.vscode/
