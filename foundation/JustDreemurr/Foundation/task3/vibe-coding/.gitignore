@@ -1,0 +1,11 @@
+.venv/
+.uv-cache/
+.npm-cache/
+.pip-cache/
+__pycache__/
+data/
+.test-data-*/
+frontend/node_modules/
+frontend/dist/
+!/frontend/package.json
+!/frontend/package-lock.json
