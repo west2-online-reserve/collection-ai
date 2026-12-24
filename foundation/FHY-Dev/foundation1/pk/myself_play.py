@@ -1,6 +1,5 @@
 from __future__ import annotations
 import random
-import sys
 
 import myself_pokemon
 from myself_pokemon import Pokemon
@@ -38,7 +37,7 @@ class Play:
         '''打印宝可梦列表'''
         No = 1
         for i in lst.copy():
-            print(f'{No}. {i}', end = ' ')
+            print(f'{No}. {i}', end=' ')
             No += 1
         print()
     
@@ -68,19 +67,19 @@ class Play:
             if not including:
                 you_choose_num = input('请正确输入宝可梦的序号：')
                 continue
-            if len(you_choose_num) == 2 and you_choose_num[1] != you_choose_num[0]:
+            if len(you_choose_num) == 2:
                 break
             else:
-                you_choose_num = input(('请确保您的输入包含两个不同的数字：'))
+                you_choose_num = input(('请确保您的输入包含两个数字：'))
         
         you_choice = [self.not_choose_pokemon[i-1]
                       for i in you_choose_num]
         self.you_pokemon_team.extend(you_choice)
         for obj in you_choice:
             self.not_choose_pokemon.remove(obj)
-        print(f'你选择了', end = ' ')
+        print(f'你选择了', end=' ')
         for i in self.you_pokemon_team.copy():
-            print(f'{i}', end = ' ')
+            print(f'{i}', end=' ')
         print('')
         
     def com_choose_pokemon_team(self) -> None:
@@ -91,9 +90,9 @@ class Play:
         for i in range(1,3):
             n = random.choice(range(0, len(self.not_choose_pokemon)))
             self.com_pokemon_team.append(self.not_choose_pokemon.pop(n))
-        print(f'电脑选择了',end = ' ')
+        print(f'电脑选择了',end=' ')
         for i in self.com_pokemon_team.copy():
-            print(f'{i}',end = ' ')
+            print(f'{i}',end=' ')
         print()
 
     def you_choose_pokemon(self) -> None:
@@ -108,11 +107,11 @@ class Play:
         while(1):
             exitgame(n)
             try:
-                n= int(n)
+                n = int(n)
             except:
                 n = input('请确保你的输入为一个数字：')
                 continue
-            if n <= 0 or n > len(self.you_pokemon_team):
+            if n <= 0 or n > 2:
                 n = input('请正确输入宝可梦序号：')
                 continue
             else:
@@ -133,7 +132,7 @@ class Play:
         '''打印技能组'''
         No = 1
         for i in skills.copy():
-            print(f'{No}. {i}',end = ' ')
+            print(f'{No}. {i}',end=' ')
             No += 1
             print()
 

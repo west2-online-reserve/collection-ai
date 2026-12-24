@@ -51,10 +51,10 @@ class Statuses:
 
 class after_round_statuses(Statuses):
     # 指在回合后触发的状态
-    def __init__(self, is_after_round = True,
-                 is_before_skill = False,
-                 is_during_skill = False,
-                 is_after_skill = False):
+    def __init__(self, is_after_round=True,
+                 is_before_skill=False,
+                 is_during_skill=False,
+                 is_after_skill=False):
         super().__init__(is_after_round,
                          is_before_skill,
                          is_during_skill,
@@ -68,7 +68,7 @@ class poison(after_round_statuses):
         '''中毒状态触发时的效果，直接改变目标的hp'''
         amount = ally.max_hp * 0.1
         print(f'{ally.name}因{self.name}的影响')
-        opponent.execute_damage(amount = amount, opponent = ally)
+        opponent.execute_damage(amount=amount, opponent=ally)
 
 
 class parasitic(after_round_statuses):
@@ -78,7 +78,7 @@ class parasitic(after_round_statuses):
         '''寄生状态触发时的效果，直接改变自身和对方的hp'''
         amount = ally.max_hp * 0.1
         print(f'{ally.name}因{self.name}的影响')
-        opponent.execute_damage(amount = amount, opponent = ally)
+        opponent.execute_damage(amount=amount, opponent=ally)
         opponent.heal_self(amount)
 
 
@@ -94,10 +94,10 @@ class burn(after_round_statuses):
 
 class before_skill_statuses(Statuses):
     # 指技能释放前触发的状态
-    def __init__(self, is_after_round = False,
-                 is_before_skill = True,
-                 is_during_skill = False,
-                 is_after_skill = False):
+    def __init__(self, is_after_round=False,
+                 is_before_skill=True,
+                 is_during_skill=False,
+                 is_after_skill=False):
         super().__init__(is_after_round,
                          is_before_skill,
                          is_during_skill,
@@ -110,15 +110,15 @@ class paralysis(before_skill_statuses):
     def effect(self, ally, opponent):
         '''麻痹状态触发时的效果，可能使目标 cannot_move'''
         if random.random() <= 0.25:
-            cannot_move().apply(target = ally, duration = 1)
+            cannot_move().apply(target=ally, duration=1)
 
 
 class during_skill_statuses(Statuses):
     # 指技能释放时触发的状态
-    def __init__(self, is_after_round = False,
-                 is_before_skill = False,
-                 is_during_skill = True,
-                 is_after_skill = False):
+    def __init__(self, is_after_round=False,
+                 is_before_skill=False,
+                 is_during_skill=True,
+                 is_after_skill=False):
         super().__init__(is_after_round,
                          is_before_skill,
                          is_during_skill,
@@ -147,15 +147,15 @@ class after_charge(during_skill_statuses):
 
     def effect(self, ally: Pokemon, opponent: Pokemon, skill: Skills):
         print(f'{ally}对{opponent}使用了{skill}')
-        skill.effect2(user = ally, opponent = opponent)
+        skill.effect2(user=ally, opponent=opponent)
 
 
 class after_skill_statuses(Statuses):
     # 指技能释放后触发的状态
-    def __init__(self, is_after_round= False,
-                 is_before_skill = False,
-                 is_during_skill = False,
-                 is_after_skill = True):
+    def __init__(self, is_after_round=False,
+                 is_before_skill=False,
+                 is_during_skill=False,
+                 is_after_skill=True):
         super().__init__(is_after_round,
                          is_before_skill,
                          is_during_skill,
@@ -183,7 +183,5 @@ class damage_reduction(after_skill_statuses):
         for i in target.statuses.keys():
                if i.name == self.name:
                    reduction *= (1 - i.amount)
-                   i.amount = 1 - reduction
-                   target.statuses[i] = duration
-                   return
-        target.statuses[i] = duration
+        self.amount = 1 - reduction
+        target.statuses[self] = duration

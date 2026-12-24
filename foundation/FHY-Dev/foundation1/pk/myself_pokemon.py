@@ -52,14 +52,14 @@ class Pokemon:
             if i.is_during_skill and i.name == 'after charge'
             ]
         if during_skill_status:
-            during_skill_status[0].effect(ally = self,
-                                          opponent = opponent,
-                                          skill = skill)
+            during_skill_status[0].effect(ally=self,
+                                          opponent=opponent,
+                                          skill=skill)
             during_skill_status[0].decrease_duration(self)
             return None
         
         print(f'{self}使用了【{skill}】')
-        skill.effect(user = self, opponent = opponent)
+        skill.effect(user=self, opponent=opponent)
 
     def execute_damage(self, amount,
                        opponent: Pokemon) -> None:
@@ -75,7 +75,7 @@ class Pokemon:
             reduce = status.amount
             amount *=(1 - reduce)
             amount = int(amount)
-            status.decrease_duration(ally = opponent)
+            status.decrease_duration(ally=opponent)
 
         opponent.hp -= amount
         opponent.hp = max(opponent.hp, 0)
@@ -98,8 +98,8 @@ class Pokemon:
         '''技能释放前触发'''
         for i in self.statuses.copy().keys():
             if i.is_before_skill:
-                i.effect(ally = self, opponent = opponent)
-                i.decrease_duration(ally = self)
+                i.effect(ally=self, opponent=opponent)
+                i.decrease_duration(ally=self)
 
 
 class Grass_Pokemon(Pokemon):
@@ -110,7 +110,7 @@ class Grass_Pokemon(Pokemon):
         '''草系角色的被动：恢复生命,直接改变自身hp'''
         print(f'{self}触发了【茂盛】')
         amount = self.max_hp * 0.1
-        self.heal_self(amount = amount)
+        self.heal_self(amount=amount)
 
     def type_effectiveness(self, opponent: Pokemon):
         effectiveness = 1.0
@@ -128,8 +128,8 @@ class Grass_Pokemon(Pokemon):
 class Bulbasaur(Grass_Pokemon):
     name = '妙蛙种子'
 
-    def __init__(self, hp = 200, attack = 25,
-                 defense = 20, evasion = 0.10):
+    def __init__(self, hp=200, attack=25,
+                 defense=20, evasion=0.10):
         super().__init__(hp, attack, defense, evasion)
 
     def initialize_skills(self):
@@ -154,8 +154,8 @@ class Electric_Pokemon(Pokemon):
 class PikaChu(Electric_Pokemon):
     name = '皮卡丘'
 
-    def __init__(self, hp = 160, attack = 35,
-                 defense = 10, evasion = 0.30):
+    def __init__(self, hp=160, attack=35,
+                 defense=10, evasion=0.30):
         super().__init__(hp, attack, defense, evasion)
 
     def initialize_skills(self):
@@ -170,8 +170,8 @@ class Water_Pokemon(Pokemon):
     def water_attribute(self):
         if random.random() <= 0.50:
             from myself_status import damage_reduction
-            damage_reduction(amount = 0.30).apply(
-                target = self, duration = 1
+            damage_reduction(amount=30).apply(
+                target=self, duration=1
                 )
             print(f'{self.name}在本回合获得了【激流】')
 
@@ -191,8 +191,8 @@ class Water_Pokemon(Pokemon):
 class Squirtle(Water_Pokemon):
     name = '杰尼龟'
 
-    def __init__(self, hp = 160, attack = 35,
-                 defense = 20, evasion = 0.20):
+    def __init__(self, hp=160, attack=35,
+                 defense=20, evasion=0.20):
         super().__init__(hp, attack, defense, evasion)
 
     def initialize_skills(self):
@@ -227,8 +227,8 @@ class Fire_Pokemon(Pokemon):
 class Charmander(Fire_Pokemon):
     name = '小火龙'
 
-    def __init__(self, hp = 160, attack = 40,
-                 defense = 15, evasion = 0.10):
+    def __init__(self, hp=160, attack=40,
+                 defense=15, evasion=0.10):
         super().__init__(hp, attack, defense, evasion)
 
     def initialize_skills(self):
@@ -270,21 +270,14 @@ class Normal_Pokemon(Pokemon):
         else:
             self.evasion -=0.10
             print('闪避率降低')
-
-    def after_round(self, opponent):
-        for i in self.statuses.copy().keys():
-                    if i.is_after_round:
-                        i.effect(ally = self, opponent = opponent)
-                        i.decrease_duration(ally = self)
-        self.normal_attribute()
         
 
 
 class Smeargle(Normal_Pokemon):
     name = '图图犬'
 
-    def __init__(self, hp = 160, attack = 30,
-                 defense = 15, evasion = 0.15):
+    def __init__(self, hp=160, attack=30,
+                 defense=15, evasion=0.15):
         super().__init__(hp, attack, defense, evasion)
 
     def initialize_skills(self):
