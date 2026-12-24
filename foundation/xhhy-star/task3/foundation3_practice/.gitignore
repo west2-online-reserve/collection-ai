@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+node_modules/
+dist/
+.env
+*.sqlite3*
+/foundation3_practice.zip
+*.db
+.pytest_cache/

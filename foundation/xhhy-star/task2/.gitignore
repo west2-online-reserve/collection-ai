@@ -1,0 +1,7 @@
+zhihu_state.json
+/practice/
+/weather/hourly.csv
+/weather/daily.csv
+__pycache__/
+.ipynb_checkpoints/
+.venv/
