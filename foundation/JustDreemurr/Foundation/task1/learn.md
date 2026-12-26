@@ -10,7 +10,7 @@ list3 = ["a", "b", "c", "d"]
 与 CPP 相同
 ```python
 print("list1[0]:", list1[0])
-print "list2[1:5]: ", list2[1:5]
+print("list2[1:5]: ", list2[1:5])
 ```
 ### 更新元素
 ```python
@@ -27,7 +27,7 @@ len([1, 2, 3]) # 长度
 [1, 2, 3] + [4, 5, 6] # 组合
 ['Hi!'] * 4 # 重复
 3 in [1, 2, 3] # 元素是否存在于列表中
-for x in [1, 2, 3]: print x, # 迭代
+for x in [1, 2, 3]: print(x), # 迭代
 ```
 ### 列表截取
 ```python
@@ -40,9 +40,29 @@ L[1:] # 从第二个元素开始截取列表
 max(list) 
 min(list)
 len(list)
-cmp(list1,list2)
 list(seq)
 ```
+> ![note] 比较运算符与 key 参数
+> 在 Python 3 中移除了 cmp() 和 sort 的 cmp 参数
+> 对于类似 C++ 中 greater/less 的用法，直接使用比较运算符（<，>，==）等即可解决
+> 列表会按照字典序逐个比较元素
+> 当需要其他排序依据时，Python 的 sort 函数提供了 key 参数，提供len(元素长度)， abs(绝对值大小), (int, float, str) 转换为对应类型的值等更多默认选择
+> 如果需要自定义排序，可以使用 `functools.cmp_to_key` 或者 lambda 函数实现自定义排序
+> ```python
+> from functools import cmp_to_key
+> 
+> def compare(a, b): # return 小于零时在前，大于零时在后，等于零时优先级相同
+>     return a - b
+> 
+> nums = [3, 1, 2]
+> nums.sort(key=cmp_to_key(compare))
+> 
+> print(nums)  # [1, 2, 3]
+> ```
+> 而 lambda 则返回一个可比较的排序键（或者说，一个具体的可排序的对象）由 sort 依据返回值的大小决定顺序（默认升序）
+> `lambda x: (x[0], -x[1])` 第一项升序，第二项数值降序
+> `lambda x: x ** 2` 平方值
+
 ```python
 list.append(obj)
 list.count(obj)
@@ -52,7 +72,7 @@ list.insert(index,obj)
 list.pop([index=-1])
 list.remove(obj)
 list.reverse()
-list.sort(cmp=None,key=None,reverse=False)
+list.sort(key=None,reverse=False) # 对sorted() 的 list 实现方法
 ```
 ## Dict 的使用
 底层基于哈希表，类似 unordered_map,Python 3.7 及以后保证按照插入顺序遍历。
@@ -101,6 +121,7 @@ d[1] += 1       # KeyError
 lambda 参数列表: 表达式
 ```
 基础声明结构如上
+
 你也可以随时用一个名称来为这个匿名函数确定下一个名字
 ```python
 square = lambda x: x * x
@@ -109,7 +130,9 @@ print(square(5))
 ```
 
 这表明函数在 Python 中和整数、字符串、列表一样，**都是可以被保存、传递和返回的对象**
-待补全
+
+需要注意的是，在 lambda 函数中无法使用 while，for 等循环语句
+
 
 ## 正则表达式
 Python 中使用 `re` **标准库**来处理正则表达式（Regex）
@@ -233,7 +256,10 @@ print(result)
 如果需要重复使用同一个正则表达式，可以先将其编译为 `Pattern` 对象。
 
 ```
-pattern = re.compile(r"\d+")print(pattern.findall("abc123"))print(pattern.findall("def456"))print(pattern.search("xyz789").group())
+pattern = re.compile(r"\d+")
+print(pattern.findall("abc123"))
+print(pattern.findall("def456"))
+print(pattern.search("xyz789").group())
 ```
 
 它相当于将匹配规则封装成一个可重复使用的对象。
@@ -399,6 +425,42 @@ class Character:
 
 待补全...
 ## 列表推导式
+
+Python 里用一行表达式快速生成新列表的语法糖
+```python
+[表达式 for 变量 in 可迭代对象 if 条件]
+```
+举例
+```python
+# 普通 for 循环写法
+squares = []
+for x in range(10):
+    if x % 2 == 0:
+        squares.append(x ** 2)
+
+# 列表推导式写法
+squares = [x ** 2 for x in range(10) if x % 2 == 0]
+# 结果：[0, 4, 16, 36, 64]
+```
+需要注意的是 For 和 if...else... 可以嵌套或交换顺序，由此可以有多种用法
+```python
+nums = [1, 2, 3, 4, 5]
+
+# 只做“过滤”（符合条件的才留下）：if 写在后面
+evens = [x for x in nums if x % 2 == 0]
+# 结果：[2, 4]
+
+# 做“分支变换”（每个元素都要，按条件改值）：if-else 写在前面
+labels = ["偶数" if x % 2 == 0 else "奇数" for x in nums]
+# 结果：['奇数', '偶数', '奇数', '偶数', '奇数']
+
+# 多层嵌套循环
+matrix = [[1, 2], [3, 4], [5, 6]]
+flat = [x for row in matrix for x in row]
+# 结果：[1, 2, 3, 4, 5, 6]
+
+```
+
 ## 类型注释（Type Hint）
 ## 生成器（yield 关键字）
 
