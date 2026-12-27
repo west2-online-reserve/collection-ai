@@ -1,0 +1,17 @@
+# 项目内的运行环境与依赖
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 运行时数据库与日志
+backend/data/
+
+# 前端依赖与构建产物
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# 仓库根目录忽略了 *.json，这里重新纳入前端依赖清单和锁文件
+!frontend/package.json
+!frontend/package-lock.json
