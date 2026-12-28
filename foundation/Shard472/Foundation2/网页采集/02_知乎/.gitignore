@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.html
+*.htm
+*.mhtml
+*.json
+*.csv
+local_progress/
+live_progress/
