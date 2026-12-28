@@ -3,7 +3,7 @@
 import csv
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+import playwright.sync_api
 
 # 这 20 个问题来自 https://www.zhihu.com/topic/19554298/top-answers
 ids = [
@@ -34,7 +34,7 @@ def clean(text):
     return text.replace("\u200b", "").replace("\xa0", " ").strip()
 
 
-with sync_playwright() as p:
+with playwright.sync_api.sync_playwright() as p:
     browser = p.chromium.launch(channel="msedge", headless=False)
     page = browser.new_page()
     page.goto("https://www.zhihu.com/signin")
