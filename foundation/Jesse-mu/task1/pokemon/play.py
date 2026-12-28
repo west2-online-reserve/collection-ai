@@ -2,12 +2,12 @@
 
 Play 负责：组队选人、出战选宠、回合推进、状态检查与胜负判定。
 """
+
 from __future__ import annotations
 
 import copy
 import random
 import sys
-from typing import List
 
 import pokemon
 from pokemon import Pokemon
@@ -19,19 +19,21 @@ def valid_choice(choice: str, length: int) -> bool:
 
 
 class Play:
-    def __init__(self, all_pokemon: List[Pokemon]):
-        self.all_pokemon: List[Pokemon] = all_pokemon
-        self.player_team: List[Pokemon] = []
-        self.computer_team: List[Pokemon] = []
+    def __init__(self, all_pokemon: list[Pokemon]):
+        self.all_pokemon: list[Pokemon] = all_pokemon
+        self.player_team: list[Pokemon] = []
+        self.computer_team: list[Pokemon] = []
         self.current_player_pokemon: Pokemon | None = None
         self.current_computer_pokemon: Pokemon | None = None
         self.turn: int = 0
 
     # ---------------- 组队 ----------------
-    def player_choose_pokemon_team(self, pokemon_to_choose: List[Pokemon], num: int = 3):
+    def player_choose_pokemon_team(
+        self, pokemon_to_choose: list[Pokemon], num: int = 3
+    ):
         """玩家选择队伍中的 Pokemon。"""
         print(f"Choose {num} pokemon for your team:")
-        pokemon_to_choose = copy.copy(pokemon_to_choose)
+        pokemon_to_choose = copy.deepcopy(pokemon_to_choose)
         index = 0
         while len(self.player_team) < num:
             self.print_pokemon_list(pokemon_to_choose)
@@ -44,15 +46,17 @@ class Play:
         print("Here is your pokemon team:")
         self.print_pokemon_list(self.player_team)
 
-    def computer_choose_pokemon_team(self, pokemon_to_choose: List[Pokemon], num: int = 3):
+    def computer_choose_pokemon_team(
+        self, pokemon_to_choose: list[Pokemon], num: int = 3
+    ):
         """电脑随机选择对战队伍。"""
         print(f"\nYour opponent is choosing {num} pokemon")
-        self.computer_team.extend(random.sample(pokemon_to_choose, num))
+        self.computer_team.extend(copy.deepcopy(random.sample(pokemon_to_choose, num)))
         print("Here is your opponent's team:")
         self.print_pokemon_list(self.computer_team)
 
     @staticmethod
-    def print_pokemon_list(pokemon_list: List[Pokemon]):
+    def print_pokemon_list(pokemon_list: list[Pokemon]):
         """打印 Pokemon 列表。"""
         for i, p in enumerate(pokemon_list, 1):
             print(f"{i}: {p}")
@@ -117,7 +121,9 @@ class Play:
             print(f"{i}: {skill}")
         choice = input("Select the skill you want to use by number: ")
         if valid_choice(choice, len(skills)):
-            self.current_player_pokemon.use_skill(skills[int(choice) - 1], self.current_computer_pokemon)
+            self.current_player_pokemon.use_skill(
+                skills[int(choice) - 1], self.current_computer_pokemon
+            )
         else:
             print("Invalid choice, please select a valid Skill")
 
@@ -141,7 +147,9 @@ class Play:
         """回合进行：玩家先手，随后电脑行动。"""
         if self.current_player_pokemon is None or self.current_computer_pokemon is None:
             return
-        print(f"\n--- Turn {self.turn + 1}: {self.current_player_pokemon.name} vs {self.current_computer_pokemon.name} ---")
+        print(
+            f"\n--- Turn {self.turn + 1}: {self.current_player_pokemon.name} vs {self.current_computer_pokemon.name} ---"
+        )
         self.turn += 1
         self.player_use_skills()
         self.check_game_status()

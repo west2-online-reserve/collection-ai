@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import random
-from typing import List, Optional
-
+from typing import Optional
 import skills
+
 from effects import Effect
 from skills import Skill
 
@@ -22,16 +22,16 @@ class Pokemon:
         self.defense: int = defense
         self.evasion_rate: float = evasion_rate  # 闪避率(0~1)
         # 运行时状态
-        self.skills: List[Skill] = self.initialize_skills()
+        self.skills: list[Skill] = self.initialize_skills()
         self.alive: bool = True
-        self.statuses: List[Effect] = []
+        self.statuses: list[Effect] = []
         self.attack_stacks: int = 0  # 火属性叠加层数(0~4)
         self.shield_reduction: float = 0.0  # 护盾减伤比例
         self.evasion_bonus: float = 0.0  # 对手对我施加的额外闪避(蓄能爆炎)
         self.paralysis_skip: bool = False  # 麻痹是否令本回合失手
 
     # ---- 抽象接口 ----
-    def initialize_skills(self) -> List[Skill]:
+    def initialize_skills(self) -> list[Skill]:
         raise NotImplementedError
 
     def type_effectiveness(self, opponent: "Pokemon") -> float:
@@ -70,6 +70,8 @@ class Pokemon:
                 print(f"{self.name}'s attack rises ({self.attack_stacks}/4 stacks)!")
 
     def heal_self(self, amount: int):
+        if not self.alive:
+            return
         if not isinstance(amount, int):
             amount = int(amount)
         self.hp += amount
@@ -96,7 +98,9 @@ class Pokemon:
             print(f"{self.name}'s defense absorbed the attack!")
             return
         self.hp -= damage
-        print(f"{self.name} received {damage} damage! Remaining HP: {self.hp}/{self.max_hp}")
+        print(
+            f"{self.name} received {damage} damage! Remaining HP: {self.hp}/{self.max_hp}"
+        )
         if self.hp <= 0:
             self.alive = False
             print(f"{self.name} has fainted!")
@@ -137,15 +141,22 @@ class GrassPokemon(Pokemon):
         return effectiveness
 
     def begin(self):
+        if not self.alive:
+            return
         super().begin()
-        self.grass_attribute()
+        if self.alive:
+            self.grass_attribute()
 
     def grass_attribute(self):
+        if not self.alive:
+            return
         amount: int = int(self.max_hp * 0.1)
         self.hp += amount
         if self.hp > self.max_hp:
             self.hp = self.max_hp
-        print(f"{self.name} heals {amount} HP (Grass passive)! Current HP: {self.hp}/{self.max_hp}")
+        print(
+            f"{self.name} heals {amount} HP (Grass passive)! Current HP: {self.hp}/{self.max_hp}"
+        )
 
 
 class ThunderPokemon(Pokemon):
@@ -211,10 +222,16 @@ class Bulbasaur(GrassPokemon):
 
     name = "Bulbasaur"
 
-    def __init__(self, hp: int = 100, attack: int = 35, defense: int = 10, evasion_rate: float = 0.10):
+    def __init__(
+        self,
+        hp: int = 100,
+        attack: int = 35,
+        defense: int = 10,
+        evasion_rate: float = 0.10,
+    ):
         super().__init__(hp, attack, defense, evasion_rate)
 
-    def initialize_skills(self) -> List[Skill]:
+    def initialize_skills(self) -> list[Skill]:
         return [skills.SeedBomb(), skills.ParasiticSeeds()]
 
 
@@ -223,10 +240,16 @@ class PikaChu(ThunderPokemon):
 
     name = "PikaChu"
 
-    def __init__(self, hp: int = 80, attack: int = 35, defense: int = 5, evasion_rate: float = 0.30):
+    def __init__(
+        self,
+        hp: int = 80,
+        attack: int = 35,
+        defense: int = 5,
+        evasion_rate: float = 0.30,
+    ):
         super().__init__(hp, attack, defense, evasion_rate)
 
-    def initialize_skills(self) -> List[Skill]:
+    def initialize_skills(self) -> list[Skill]:
         return [skills.Thunderbolt(), skills.QuickAttack()]
 
 
@@ -235,10 +258,16 @@ class Squirtle(WaterPokemon):
 
     name = "Squirtle"
 
-    def __init__(self, hp: int = 80, attack: int = 25, defense: int = 20, evasion_rate: float = 0.20):
+    def __init__(
+        self,
+        hp: int = 80,
+        attack: int = 25,
+        defense: int = 20,
+        evasion_rate: float = 0.20,
+    ):
         super().__init__(hp, attack, defense, evasion_rate)
 
-    def initialize_skills(self) -> List[Skill]:
+    def initialize_skills(self) -> list[Skill]:
         return [skills.AquaJet(), skills.Shield()]
 
 
@@ -247,10 +276,16 @@ class Charmander(FirePokemon):
 
     name = "Charmander"
 
-    def __init__(self, hp: int = 80, attack: int = 35, defense: int = 15, evasion_rate: float = 0.10):
+    def __init__(
+        self,
+        hp: int = 80,
+        attack: int = 35,
+        defense: int = 15,
+        evasion_rate: float = 0.10,
+    ):
         super().__init__(hp, attack, defense, evasion_rate)
 
-    def initialize_skills(self) -> List[Skill]:
+    def initialize_skills(self) -> list[Skill]:
         return [skills.Ember(), skills.FlameCharge()]
 
 
@@ -262,8 +297,14 @@ class Vulpix(FirePokemon):
 
     name = "Vulpix"
 
-    def __init__(self, hp: int = 70, attack: int = 40, defense: int = 8, evasion_rate: float = 0.15):
+    def __init__(
+        self,
+        hp: int = 70,
+        attack: int = 40,
+        defense: int = 8,
+        evasion_rate: float = 0.15,
+    ):
         super().__init__(hp, attack, defense, evasion_rate)
 
-    def initialize_skills(self) -> List[Skill]:
+    def initialize_skills(self) -> list[Skill]:
         return [skills.Ember(burn_chance=20), skills.Howl()]

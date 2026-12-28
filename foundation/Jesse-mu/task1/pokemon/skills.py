@@ -4,9 +4,11 @@
 闪避判定等公共逻辑统一在 Pokemon.use_skill 中处理。
 伤害计算公式：user.effective_attack() * multiplier * user.type_effectiveness(opponent)
 """
+
 from __future__ import annotations
 
 import random
+
 from typing import TYPE_CHECKING
 
 import effects
@@ -17,7 +19,6 @@ if TYPE_CHECKING:
 
 
 class Skill:
-
     name: str = "Skill"
     # 该技能是否为"攻击型"（会造成直接伤害），供火属性被动等使用
     is_attack = False
@@ -200,7 +201,9 @@ class FlameCharge(Skill):
             # 第一次使用：进入蓄力，提高对手闪避率，本回合不造成伤害
             self.charging = True
             opponent.evasion_bonus += self.evade_bonus
-            print(f"{user.name} is charging {self.name}! {opponent.name} evasiveness rises.")
+            print(
+                f"{user.name} is charging {self.name}! {opponent.name} evasiveness rises."
+            )
             return
         # 蓄力完成：释放
         self.charging = False
