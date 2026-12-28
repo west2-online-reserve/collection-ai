@@ -1,0 +1,7 @@
+﻿title,publisher,date,url,content,attachments
+阅读活动0,甲组,2024-01-01,https://example.org/0,虚构的练习内容,"[{""name"": ""资料0"", ""url"": ""https://example.org/0/0"", ""count"": 2}, {""name"": ""资料1"", ""url"": ""https://example.org/0/1"", ""count"": 5}]"
+课程调整1,乙组,2024-01-02,https://example.org/1,虚构的练习内容,[]
+阅读活动2,甲组,2024-01-02,https://example.org/2,虚构的练习内容,[]
+阅读活动3,乙组,2024-02-01,https://example.org/3,虚构的练习内容,"[{""name"": ""资料0"", ""url"": ""https://example.org/3/0"", ""count"": 0}]"
+课程调整4,丙组,2024-02-06,https://example.org/4,虚构的练习内容,"[{""name"": ""资料0"", ""url"": ""https://example.org/4/0"", ""count"": 8}]"
+阅读活动5,丙组,2024-03-01,https://example.org/5,虚构的练习内容,"[{""name"": ""资料0"", ""url"": ""https://example.org/5/0"", ""count"": 1}, {""name"": ""资料1"", ""url"": ""https://example.org/5/1"", ""count"": 3}]"
