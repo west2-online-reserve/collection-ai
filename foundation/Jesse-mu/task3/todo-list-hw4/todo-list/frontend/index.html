@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TODO LIST</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/vendor/vue.global.prod.js"></script>
+</head>
+<body>
+  <div id="app" class="container">
+    <header>
+      <h1>📝 TODO LIST</h1>
+      <p class="sub">FastAPI + SQLite + Vue 3 · 删除为逻辑删除</p>
+    </header>
+
+    <transition name="fade">
+      <div v-if="toast.text" class="toast" :class="toast.type">{{ toast.text }}</div>
+    </transition>
+
+    <!-- 新建 -->
+    <section class="card">
+      <h2>新建事项</h2>
+      <form class="form" @submit.prevent="createTodo">
+        <input v-model="form.title" placeholder="标题（必填）" maxlength="120" required />
+        <input v-model="form.description" placeholder="描述（可选）" maxlength="1000" />
+        <input v-model="form.tagsText" placeholder="标签，用逗号分隔，如：学习, 紧急" />
+        <button type="submit" class="primary">添加</button>
+      </form>
+    </section>
+
+    <!-- 筛选与批量操作 -->
+    <section class="card">
+      <div class="tabs">
+        <button v-for="t in tabs" :key="t.value" :class="{ active: filters.state === t.value }" @click="setState(t.value)">
+          {{ t.label }}
+        </button>
+      </div>
+      <div class="filters">
+        <input v-model="filters.keyword" placeholder="关键字搜索标题 / 描述" @keyup.enter="search" />
+        <input v-model="filters.tag" list="tag-options" placeholder="按标签筛选" @keyup.enter="search" />
+        <datalist id="tag-options">
+          <option v-for="t in allTags" :key="t" :value="t"></option>
+        </datalist>
+        <input v-model.number="lookupId" type="number" min="1" placeholder="按 id 查询" @keyup.enter="lookupById" />
+        <button @click="lookupById">查询 id</button>
+        <button class="primary" @click="search">搜索</button>
+        <button @click="resetFilters">重置</button>
+      </div>
+      <div class="bulk">
+        <button @click="completeAll">全部待办 → 已完成</button>
+        <button @click="reopenAll">全部已完成 → 待办</button>
+        <button class="danger" @click="deleteMany('done')">删除所有已完成</button>
+        <button class="danger" @click="deleteMany('todo')">删除所有待办</button>
+        <button class="danger" @click="deleteMany('')">删除所有事项</button>
+      </div>
+    </section>
+
+    <!-- 列表 -->
+    <section class="card">
+      <div class="list-head">
+        <h2>{{ singleMode ? '按 id 查询结果' : '事项列表' }}</h2>
+        <span class="muted">共 {{ total }} 条</span>
+        <button v-if="singleMode" @click="exitSingle">返回列表</button>
+      </div>
+
+      <p v-if="loading" class="muted">加载中…</p>
+      <p v-else-if="items.length === 0" class="empty">暂无事项</p>
+
+      <ul class="list">
+        <li v-for="todo in items" :key="todo.id" class="item" :class="{ done: todo.state === 'done' }">
+          <div class="item-main">
+            <div class="item-title">
+              <span class="id">#{{ todo.id }}</span>
+              <template v-if="editingId === todo.id">
+                <input v-model="editForm.title" class="edit-input" maxlength="120" />
+              </template>
+              <template v-else>{{ todo.title }}</template>
+              <span class="badge" :class="todo.state">{{ todo.state === 'done' ? '已完成' : '待办' }}</span>
+            </div>
+            <div class="item-desc">
+              <template v-if="editingId === todo.id">
+                <input v-model="editForm.description" class="edit-input" maxlength="1000" placeholder="描述" />
+              </template>
+              <template v-else>{{ todo.description || '（无描述）' }}</template>
+            </div>
+            <div class="tags">
+              <template v-if="tagEditId === todo.id">
+                <input v-model="tagEditText" class="edit-input" placeholder="标签，用逗号分隔" @keyup.enter="saveTags(todo)" />
+                <button class="small primary" @click="saveTags(todo)">保存标签</button>
+                <button class="small" @click="tagEditId = null">取消</button>
+              </template>
+              <template v-else>
+                <span v-for="t in todo.tags" :key="t" class="tag" @click="filterByTag(t)">{{ t }}</span>
+                <span v-if="todo.tags.length === 0" class="muted small-text">无标签</span>
+                <button class="small link" @click="startTagEdit(todo)">编辑标签</button>
+              </template>
+            </div>
+            <div class="muted small-text">更新于 {{ formatTime(todo.updated_at) }}</div>
+          </div>
+          <div class="actions">
+            <button v-if="todo.state === 'todo'" class="small" @click="completeOne(todo.id)">完成</button>
+            <button v-else class="small" @click="reopenOne(todo.id)">设为待办</button>
+            <template v-if="editingId === todo.id">
+              <button class="small primary" @click="saveEdit(todo)">保存</button>
+              <button class="small" @click="editingId = null">取消</button>
+            </template>
+            <button v-else class="small" @click="startEdit(todo)">编辑</button>
+            <button class="small danger" @click="deleteOne(todo)">删除</button>
+          </div>
+        </li>
+      </ul>
+
+      <div v-if="!singleMode" class="pager">
+        <button :disabled="filters.page <= 1" @click="goPage(filters.page - 1)">上一页</button>
+        <span>第 {{ filters.page }} / {{ Math.max(totalPages, 1) }} 页</span>
+        <button :disabled="filters.page >= totalPages" @click="goPage(filters.page + 1)">下一页</button>
+        <select v-model.number="filters.page_size" @change="search">
+          <option :value="5">每页 5 条</option>
+          <option :value="10">每页 10 条</option>
+          <option :value="20">每页 20 条</option>
+        </select>
+      </div>
+    </section>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
